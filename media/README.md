@@ -77,6 +77,7 @@ Docker Compose stack for qBittorrent (through a WireGuard PIA VPN), Sonarr, Rada
 | FlareSolverr | `8191`      | Via VPN container                        |
 | SuggestArr   | `5000`      | `network_mode: host` — binds on the host |
 | Maintainerr  | `6246`      | `MAINTAINERR_PORT`                       |
+| Unpackerr    | —           | No web UI or port; polls the *arr APIs |
 | Beets        | —           | No web UI; CLI only, via `docker compose exec` |
 
 **DNS:** Apps on `servarrnetwork` use public DNS (`1.1.1.1` / `8.8.8.8`) where noted in `compose.yml`, so lookups like Radarr’s API host work reliably. Do not add that YAML anchor to services using `network_mode: service:vpn`.
@@ -97,6 +98,12 @@ In-app settings that follow from the network namespaces and the mount layout —
 | Maintainerr → media server and \*arr connections | container names on `servarrnetwork` | same network |
 
 The download client’s save path and category have to land inside `/data/downloads2`, `/data/downloads3` or `/data/downloads-unraid`. Those are the only download roots mounted into qBittorrent, and it and the \*arr apps see all three at identical container paths — which is what makes imports work without remote path mapping.
+
+## Unpackerr (archive extraction)
+
+Scene releases such as `Modern.Family.S01E18.720p.HDTV.x264-CTU` ship as `.rar` + `.r00…` volumes. Sonarr, Radarr and Lidarr never extract, so the queue shows `Found archive file, might need to be extracted` and the import stays `importPending` forever. [Unpackerr](https://unpackerr.zip) polls their queues, extracts completed archives next to the download, and the normal import follows. It deletes only what it extracted, after import; the original archive stays for seeding.
+
+It needs each app's API key in `.env` (`SONARR_API_KEY`, `RADARR_API_KEY`, `LIDARR_API_KEY`) and mounts `/data/downloads-unraid` at the same path as the \*arr apps, which is what lets it open the path the queue reports. It watches `/data/downloads-unraid/qbittorrent/completed`, the root all three categories use. Deploy it with `docker compose up -d --no-deps unpackerr`: its `depends_on` would otherwise recreate Sonarr, Radarr, Lidarr and `vpn`, which orphans qBittorrent, Prowlarr, FlareSolverr and slskd (see *VPN troubleshooting*). Check `docker compose logs unpackerr` for `Extraction Queued` / `Extracted`.
 
 ## Reverse proxy
 
