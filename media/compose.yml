@@ -432,6 +432,42 @@ services:
       servarrnetwork:
         ipv4_address: ${MAINTAINERR_IP:-172.39.0.10}
 
+  # Unpackerr extracts RAR/zip releases that qBittorrent finishes. Scene releases (e.g.
+  # Modern.Family.S01E18...-CTU) ship as .rar/.r00 volumes; Sonarr, Radarr and Lidarr never
+  # extract, so those imports sit at "Found archive file, might need to be extracted".
+  # Unpackerr polls their queues, unpacks next to the download (same container paths as the
+  # *arr apps, so the path it reports is the path it can open), and the *arr import then
+  # picks up the video. It removes only what it extracted, after import; the original
+  # archive stays for seeding. It makes outbound calls to the *arr APIs only and has no
+  # port, no Docker socket and no privileges.
+  unpackerr:
+    <<: *arr-dns
+    image: golift/unpackerr:latest
+    container_name: unpackerr
+    restart: unless-stopped
+    user: ${PUID:-1000}:${PGID:-1000}
+    environment:
+      - TZ=${TZ}
+      - UN_SONARR_0_URL=http://sonarr:8989
+      - UN_SONARR_0_API_KEY=${SONARR_API_KEY}
+      - UN_SONARR_0_PATHS_0=/data/downloads-unraid/qbittorrent/completed
+      - UN_RADARR_0_URL=http://radarr:7878
+      - UN_RADARR_0_API_KEY=${RADARR_API_KEY}
+      - UN_RADARR_0_PATHS_0=/data/downloads-unraid/qbittorrent/completed
+      - UN_LIDARR_0_URL=http://lidarr:8686
+      - UN_LIDARR_0_API_KEY=${LIDARR_API_KEY}
+      - UN_LIDARR_0_PATHS_0=/data/downloads-unraid/qbittorrent/completed
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - /data/downloads-unraid:/data/downloads-unraid
+    depends_on:
+      - sonarr
+      - radarr
+      - lidarr
+    networks:
+      servarrnetwork:
+        ipv4_address: ${UNPACKERR_IP:-172.39.0.13}
+
   # Beets organizes the SpotiFLAC inbox into the music library. It has no daemon and no
   # scheduled job: the container idles on `sleep infinity` and every import is run by hand
   # with `docker compose exec beets ...` (or ./beets/beet.sh), so matches are reviewed
