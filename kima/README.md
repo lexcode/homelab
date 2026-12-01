@@ -64,6 +64,9 @@ environment variables. See the upstream
 
 - `/mnt/user/Media/Music` → mounted at `/music` — the library (read by Kima;
   Lidarr writes into it if you connect it).
+- `/mnt/user/Media/Downloads/soulseek` (`KIMA_SOULSEEK_PATH`) → mounted at
+  `/soulseek-downloads` — the folder the media stack's slskd downloads
+  Soulseek singles into, so Kima can see them.
 - `/mnt/user/appdata/kima` → mounted at `/data` — Postgres data, Redis data,
   cover/transcode caches, and `/data/secrets` (the generated session secret
   and encryption key). **Back this folder up.** Without `/data/secrets`

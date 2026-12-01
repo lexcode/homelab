@@ -20,6 +20,9 @@ services:
       # Music library (host path on Unraid). Symbolic links inside are followed,
       # as long as their targets are also mounted.
       - ${KIMA_MUSIC_PATH:-/mnt/user/Media/Music}:/music
+      # slskd's Soulseek download folder (the media stack's slskd writes it on
+      # this same Unraid share), so Kima can see those singles as well.
+      - ${KIMA_SOULSEEK_PATH:-/mnt/user/Media/Downloads/soulseek}:/soulseek-downloads
       # Everything persistent: Postgres, Redis, cache, and the generated
       # SESSION_SECRET + SETTINGS_ENCRYPTION_KEY under /data/secrets. Back this
       # up — losing it loses users, playlists, play history and the stored
