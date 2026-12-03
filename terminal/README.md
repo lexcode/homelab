@@ -101,3 +101,7 @@ without either closed registration or an authenticating proxy in front of it.
 ## Image pin
 
 The Atuin image is pinned to a specific digest tag (`ghcr.io/atuinsh/atuin:c28ac1b`) for reproducibility. Bump it deliberately when you want to upgrade.
+
+Postgres is pinned to `postgres:18`. With `postgres:latest`, a new major release
+makes the container refuse to start on the existing `./data/database/18/docker`
+cluster. Moving to a new major requires a dump/restore or `pg_upgrade`.
