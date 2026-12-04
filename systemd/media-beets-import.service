@@ -1,5 +1,5 @@
 [Unit]
-Description=Beets quiet-mode import of the music inbox (strong matches only)
+Description=Beets quiet-mode import of the music inbox (weak matches imported as-is)
 After=docker.service media.service
 Requires=docker.service
 RequiresMountsFor=/data/music-inbox /data/music-unraid
