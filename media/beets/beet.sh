@@ -5,9 +5,9 @@
 #
 # Every import subcommand except import-auto is interactive and prompts before
 # moving files into the library. import-auto runs unattended (for the systemd
-# timer in systemd/media-beets-import.timer) and only ever applies beets'
-# "strong" recommendation — anything weaker is silently skipped, exactly as if
-# a human had pressed Skip. See "Automated (quiet) import" in media/README.md.
+# timer in systemd/media-beets-import.timer): it applies beets' "strong"
+# recommendation and imports anything weaker with its existing tags.
+# See "Automated (quiet) import" in media/README.md.
 
 set -u
 
@@ -32,11 +32,11 @@ Commands:
                         --group-albums over /music-inbox and would try to build
                         albums out of loose Soulseek singles.
   import-auto          Unattended quiet-mode import of /music-inbox
-                       (--group-albums -q): applies only "strong" matches,
-                       silently skips the rest. No tty required — this is
+                       (--group-albums -q): applies "strong" matches,
+                       imports the rest as-is. No tty required — this is
                        what the systemd timer runs. See note below.
   retry <path>         Re-prompt for one file/dir you previously chose Skip on,
-                       including one auto-skipped by import-auto
+                       including one auto-skipped by import-auto as a duplicate
                        (--noincremental; see note below)
 
   stats                 Library totals (tracks, albums, size, time)
@@ -47,12 +47,11 @@ Commands:
   inbox                 List what is currently sitting in /music-inbox
 
 Every import is interactive except import-auto, which never prompts: it applies
-a "strong" match and otherwise skips, exactly as a human choosing Skip would.
-Nothing is moved without either a confirmation at the prompt or a strong match
-under -q.
+a "strong" match and otherwise imports with the existing tags
+(import.quiet_fallback: asis).
 
 Note on Skip: with import.incremental on (the default here), choosing [S]kip at a
-prompt — or import-auto skipping a non-strong match — is remembered. Re-running
+prompt — or import-auto skipping a duplicate — is remembered. Re-running
 import/import-singles/import-tree/import-auto on the same inbox will silently
 skip that item again with no prompt ("Skipped N paths"), rather than asking a
 second time. Use `retry <path>` to deliberately revisit one skipped

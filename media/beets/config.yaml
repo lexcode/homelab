@@ -24,6 +24,9 @@ import:
   # "strong" threshold prompts, so imports are reviewed rather than applied blindly.
   quiet: no
   timid: no
+  # Unattended runs (-q, the hourly timer) only: without a strong match, import with
+  # the file's own SpotiFLAC tags instead of skipping. Interactive imports still prompt.
+  quiet_fallback: asis
   # Record skips and failures so a long import can be reviewed afterwards.
   log: /config/import.log
 

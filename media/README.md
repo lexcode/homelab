@@ -312,7 +312,7 @@ Because `BEETSDIR` is read-only, `config.yaml` sets `library`, `statefile`, and 
 
 ### Automated (quiet) import
 
-Once you trust the matching (step 5 above), you can stop running imports by hand. `./beets/beet.sh import-auto` runs `beet import --group-albums -q /music-inbox` — beets' **quiet mode**: it never prompts. For each candidate it applies the match only if beets' own recommendation is **"strong"** (the same bar tightened by `match.strong_rec_thresh: 0.10` in `config.yaml`); anything weaker is **skipped automatically**, exactly as if a human had pressed `S`. `import.move: yes` still applies, so a strong match still moves real files — quiet mode changes who clicks "apply" on the confident cases, not the safety bar itself.
+Once you trust the matching (step 5 above), you can stop running imports by hand. `./beets/beet.sh import-auto` runs `beet import --group-albums -q /music-inbox` — beets' **quiet mode**: it never prompts. For each candidate it applies the match only if beets' own recommendation is **"strong"** (the same bar tightened by `match.strong_rec_thresh: 0.10` in `config.yaml`); anything weaker is imported **as-is** (`import.quiet_fallback: asis`), keeping the tags SpotiFLAC wrote. `import.move: yes` still applies, so both cases move real files; poorly tagged files can land under odd artist or album names and need fixing in the library afterwards.
 
 `systemd/media-beets-import.timer` runs `import-auto` hourly so new SpotiFLAC drops get organized without a manual step. Before each run, its service requires and verifies that both `/data/music-inbox` and `/data/music-unraid` are active mount points; if either CIFS mount is unavailable, the import fails before Beets can move files into a shadow directory on the Pi. It's opt-in — install it only if you want that:
 
@@ -322,7 +322,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now media-beets-import.timer
 ```
 
-Because `import.incremental` is on, a quiet-mode skip is recorded exactly like a manual `S` — it will **not** be reprompted by a later `import-auto` run, nor by a plain interactive `./beets/beet.sh import`. Files that quiet mode couldn't confidently match just accumulate in the inbox until you look at them:
+Because `import.incremental` is on, anything skipped (a manual `S`, or a duplicate in quiet mode) is **not** revisited by later runs. Skipped files stay in the inbox until you look at them:
 
 ```bash
 ./beets/beet.sh inbox                          # what's still sitting there
@@ -343,7 +343,7 @@ tail -f data/beets/import.log                  # what got imported vs. skipped, 
 ./beets/beet.sh check                # FLAC integrity across the library (slow)
 ./beets/beet.sh shell                # shell in the container
 ./beets/beet.sh beet <anything>      # arbitrary beet command
-./beets/beet.sh import-auto          # unattended quiet-mode import (strong matches only)
+./beets/beet.sh import-auto          # unattended quiet-mode import (weak matches imported as-is)
 ./beets/beet.sh import-singles       # standalone tracks from /music-inbox
 ./beets/beet.sh import-soulseek      # standalone tracks from /soulseek-downloads (slskd downloads)
 ./beets/beet.sh retry <path>         # re-prompt for one previously skipped item
