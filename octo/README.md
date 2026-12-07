@@ -78,21 +78,35 @@ second slskd would need its own Soulseek account. Soulseek is therefore off.
 `octo-sonic` adds the "sounds alike" radio source and song transition profiles.
 It reads each library song once, one at a time, then only new or changed ones.
 Limits are 1 CPU core and 2 GB RAM; upstream publishes no typical usage or
-first-pass duration. It uses bliss-rs and FFmpeg (no AI model). The Unraid CPU
-has no AVX; upstream states no CPU requirement, and it has not been tried here.
+first-pass duration. It uses bliss-rs and FFmpeg (no AI model). It works on
+the Unraid CPU, which has no AVX.
+
+Enabled on Unraid 2026-12-07. Its first pass started over about 1,260 audio
+files, using up to about 0.6 of a core and 210 MB.
+
+`octo-sonic` keeps no state. Octo sends it one song at a time and keeps the
+results in `/mnt/user/appdata/octo`. Octo starts its first pass 2 minutes after
+it starts, so `octo-sonic` is silent and idle until then. Progress and a pause
+switch are on the dashboard.
 
 Enable, in the compose folder on Unraid:
 
 ```bash
 # in .env: RADIO_SOUNDS_ALIKE=true
+printf sonic > /boot/config/plugins/compose.manager/projects/octo/default_profile
 docker compose --profile sonic up -d
 docker stats octo-sonic   # watch the first pass
 ```
+
+The `default_profile` file is Compose Manager Plus's *Default profile* stack
+setting: it makes *Compose Up* and autostart include `octo-sonic`. Without it,
+a *Compose Up* from the plugin would leave `octo-sonic` out.
 
 Disable:
 
 ```bash
 # in .env: RADIO_SOUNDS_ALIKE=false
+rm /boot/config/plugins/compose.manager/projects/octo/default_profile
 docker compose --profile sonic stop octo-sonic
 docker compose up -d
 ```
