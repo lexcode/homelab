@@ -16,6 +16,7 @@ homelab/
 ├── media/                    # Servarr + VPN + *arr stack
 ├── audiobookshelf/           # LAN-only audiobook and podcast server
 ├── kima/                     # Kima music server (compose here, deployed on Unraid)
+├── octo/                     # Octo Subsonic proxy (compose here, deployed on Unraid)
 ├── documents/                # paperless-ngx, AI helpers, broker, DBs
 ├── monitoring/               # Beszel hub + agent, Dozzle
 ├── management/               # Dockge Compose stack manager
@@ -325,6 +326,18 @@ The permanent music library is a host bind mount configured by
 `RESONARR_MUSIC_HOST_PATH`; Resonarr finalizes completed files directly there.
 
 ---
+
+## `octo/`
+
+```
+octo/
+├── compose.yml               # Octo and its yt-dlp helper (optional octo-sonic profile)
+├── .env.example              # Navidrome, Lidarr and Unraid path settings
+└── README.md
+```
+
+Deployed on the Unraid host in front of the existing Navidrome; nothing runs on
+this Docker host.
 
 ## `kima/`
 

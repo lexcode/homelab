@@ -1,0 +1,109 @@
+# Octo — Subsonic proxy in front of the existing Navidrome. This stack targets
+# the Unraid host, not this repository's Docker host: copy compose.yml and .env
+# to a folder on Unraid and run `docker compose up -d` there. See README.md.
+#
+# Trimmed from upstream's docker-compose.yml (GPL-3.0), release 2026.12.05:
+# https://github.com/winters27/octo
+# Left out: the starter Navidrome and a second slskd (see README.md).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  octo:
+    image: ghcr.io/winters27/octo:${OCTO_IMAGE_TAG:-2026.12.05}
+    container_name: octo
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${OCTO_PORT:-5274}:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      OCTO_APP_PORT: ${OCTO_PORT:-5274}
+      TZ: ${TZ:-Europe/Dublin}
+      Subsonic__Url: ${SUBSONIC_URL:?set SUBSONIC_URL in .env}
+      Library__DownloadPath: /music
+      # Same Artist/Album/NN - Title layout the library already uses.
+      Subsonic__FolderStructure: Organized
+      Subsonic__StorageMode: Stream
+      Subsonic__DownloadMode: Track
+      Subsonic__DownloadOnStar: "true"
+      # Hearting an album downloads it; hearting a song asks for that song only
+      # (Lidarr still fetches its whole album).
+      Subsonic__DownloadAlbumOnStar: "true"
+      Subsonic__DownloadAlbumOnSongStar: "false"
+      Subsonic__DownloadOnPlay: "false"
+      Subsonic__DownloadSource: ${DOWNLOAD_SOURCE:-Lidarr}
+      YouTube__ShimUrl: http://yt-dlp-shim:8080
+      Soulseek__Enabled: "false"
+      Lidarr__BaseUrl: ${LIDARR_URL:-}
+      Lidarr__ApiKey: ${LIDARR_API_KEY:-}
+      Lidarr__RootFolderPath: ${LIDARR_ROOT_FOLDER_PATH:-}
+      RadioSources__SoundsAlike: ${RADIO_SOUNDS_ALIKE:-false}
+      RadioSources__SonicUrl: http://octo-sonic:8080
+      # Never let Octo remove or replace existing library files by default.
+      LibraryActions__Enabled: "false"
+      LibraryActions__DryRun: "true"
+      Admin__SignIn: required
+    volumes:
+      - ${MUSIC_PATH:-/mnt/user/Media/Music}:/music
+      - ${OCTO_CONFIG_PATH:-/mnt/user/appdata/octo}:/app/config
+    depends_on:
+      - yt-dlp-shim
+
+  # Streams songs that are not in the library. Internal only.
+  yt-dlp-shim:
+    image: ghcr.io/winters27/octo-yt-dlp-shim:${OCTO_IMAGE_TAG:-2026.12.05}
+    container_name: yt-dlp-shim
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DOWNLOAD_ROOT: /music
+      YTDLP_PATH: /opt/ytdlp/yt-dlp
+      META_DB_PATH: /var/lib/ytshim/meta.db
+      YTDLP_PLAYER_CLIENT: visionos
+      # Upstream defaults to 5; lowered for the 2-core Unraid host.
+      MAX_CONCURRENT_YTDLP: ${YTDLP_MAX_CONCURRENT:-2}
+      GATE_RESERVE_INTERACTIVE: "1"
+    expose:
+      - "8080"
+    volumes:
+      - ytdlp-cache:/root/.cache/yt-dlp
+      - ytshim-cache:/var/lib/ytshim
+      - ytdlp-bin:/opt/ytdlp
+      - ${MUSIC_PATH:-/mnt/user/Media/Music}:/music
+
+  # Optional sound-similarity analysis (--profile sonic). Off by default: it may
+  # use up to 2 GB and a full CPU core.
+  octo-sonic:
+    image: ghcr.io/winters27/octo-sonic:${OCTO_IMAGE_TAG:-2026.12.05}
+    container_name: octo-sonic
+    profiles: ["sonic"]
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    expose:
+      - "8080"
+    environment:
+      MUSIC_ROOT: /music
+      ANALYSE_CONCURRENCY: "1"
+    cpus: 1
+    mem_limit: 2g
+    # Unraid's nobody:users, so it can read the share.
+    user: "99:100"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ${MUSIC_PATH:-/mnt/user/Media/Music}:/music:ro
+
+volumes:
+  ytdlp-cache:
+  ytshim-cache:
+  ytdlp-bin:

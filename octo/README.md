@@ -1,0 +1,79 @@
+# Octo
+
+[Octo](https://github.com/winters27/octo) is a Subsonic-compatible proxy that
+sits in front of Navidrome. It streams songs that are not in the library and
+downloads the ones you heart.
+
+**This stack runs on the Unraid host, not on this repository's Docker host.**
+
+```
+music app ──> Octo (Unraid :5274) ──> Navidrome (Unraid, existing)
+                │
+                └──> Lidarr (Pi, 192.168.0.24:8686)
+```
+
+Navidrome is **not** replaced and must keep running. Point music apps at Octo;
+to go back, point them at Navidrome again and stop Octo. Files Octo has already
+added stay in the library.
+
+## Check before deploying
+
+1. **Navidrome** (verified 2026-12-07): container `navidrome`, port 4533,
+   `/mnt/user/Media/Music` mounted at `/music`.
+2. **Lidarr root folders** (verified 2026-12-07): `/data/music-unraid` is the
+   same Unraid share; `/data/music` is on the Synology, which Navidrome does not
+   mount. Many existing Lidarr artists are still under `/data/music`. Expect
+   downloads for those artists to land on the Synology and not appear in
+   Navidrome, unless the artist is moved to the Unraid root in Lidarr (which
+   moves or re-points existing files, so back up first).
+3. **Back up the music library**, or at least confirm a current backup exists.
+   Octo mounts it read-write.
+
+## Deploy (on Unraid)
+
+```bash
+mkdir -p /mnt/user/appdata/octo-compose /mnt/user/appdata/octo
+# copy compose.yml and .env.example into octo-compose, then:
+cd /mnt/user/appdata/octo-compose
+cp .env.example .env   # fill in LIDARR_API_KEY
+docker compose up -d
+```
+
+Then:
+
+1. Open `http://192.168.0.149:5274/admin` and sign in.
+2. On the Lidarr page, choose the root folder, quality profile and metadata
+   profile.
+3. Add `http://192.168.0.149:5274` as the server in a Subsonic app, using your
+   Navidrome login.
+4. Heart one song and check where the files land, who owns them, and that
+   Navidrome shows them once.
+
+## Behaviour to expect
+
+- Lidarr works per album: hearting one song fetches the whole album, and only
+  if Prowlarr's indexers have a release.
+- Library actions (which remove or replace files) are disabled.
+- The dashboard can override settings from `compose.yml`.
+- Plex/Plexamp cannot connect (Subsonic only).
+
+## Why the existing slskd is not used
+
+Per upstream's docs, slskd's download folder must be the folder Octo uses as its
+library. The media stack's slskd downloads to `Downloads/soulseek`, which
+Lidarr, Beets and Kima also use. Repointing it would affect all of them, and a
+second slskd would need its own Soulseek account. Soulseek is therefore off.
+
+## Data and security
+
+- `/mnt/user/appdata/octo` holds settings, the recovery code and caches. Back it
+  up and keep it private.
+- LAN only: no proxy route or tunnel hostname is configured. The dashboard is
+  plain HTTP. Do not expose `/admin` or `/api/admin` publicly.
+- `octo` and `yt-dlp-shim` have no user setting upstream; check ownership of new
+  files on the share.
+
+## Updating
+
+Change `OCTO_IMAGE_TAG` after reading the release notes, then
+`docker compose pull && docker compose up -d`.
