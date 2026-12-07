@@ -67,7 +67,7 @@ Tailscale Funnel's route (`jellyfin-tailscale`) is the one exception: it has no 
 
    This starts Cloudflare Tunnel and Traefik only. Tailscale Funnel is excluded by default through the `tailscale` Compose profile.
 
-5. **Traefik dashboard:** `https://traefik.lexcode.dev/dashboard/`, behind basicauth (`TRAEFIK_DASHBOARD_AUTH`). It is routed like any other backend — `websecure` entrypoint, wildcard cert — and is reachable **on the LAN only**: `*.lexcode.dev` is a DNS-only wildcard pointing at the Docker host, and this hostname is deliberately absent from the Cloudflare Tunnel ingress, so it is not publicly routable. TeslaMate at `tesla.lexcode.dev` follows the same LAN-only model.
+5. **Traefik dashboard:** `https://traefik.lexcode.dev/dashboard/`, behind basicauth (`TRAEFIK_DASHBOARD_AUTH`). It is routed like any other backend — `websecure` entrypoint, wildcard cert — and is reachable **on the LAN only**: `*.lexcode.dev` is a DNS-only wildcard pointing at the Docker host, and this hostname is deliberately absent from the Cloudflare Tunnel ingress, so it is not publicly routable. TeslaMate at `tesla.lexcode.dev` and Octo at `octo.lexcode.dev` follow the same LAN-only model.
 
    The dashboard and its `/api` have **no authentication of their own**, and `/api` returns every router, service and backend address in the lab. The basicauth middleware is the only thing guarding it — don't remove it, and don't add this hostname to the tunnel.
 

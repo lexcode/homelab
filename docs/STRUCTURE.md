@@ -337,7 +337,8 @@ octo/
 ```
 
 Deployed on the Unraid host in front of the existing Navidrome; nothing runs on
-this Docker host.
+this Docker host. The proxy stack routes `https://octo.lexcode.dev` (LAN only)
+to Unraid as an external-routed backend.
 
 ## `kima/`
 

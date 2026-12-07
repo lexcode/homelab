@@ -7,10 +7,14 @@ downloads the ones you heart.
 **This stack runs on the Unraid host, not on this repository's Docker host.**
 
 ```
-music app ──> Octo (Unraid :5274) ──> Navidrome (Unraid, existing)
-                │
-                └──> Lidarr (Pi, 192.168.0.24:8686)
+music app ──> Traefik (Pi, https://octo.lexcode.dev) ──> Octo (Unraid :5274) ──> Navidrome (Unraid, existing)
+                                                            │
+                                                            └──> Lidarr (Pi, 192.168.0.24:8686)
 ```
+
+On the LAN, use `https://octo.lexcode.dev`. The proxy stack routes it to
+`http://192.168.0.149:5274` as an external-routed backend (see
+`proxy/config/traefik/dynamic/external.yml`). The direct address still works.
 
 Navidrome is **not** replaced and must keep running. Point music apps at Octo;
 to go back, point them at Navidrome again and stop Octo. Files Octo has already
@@ -50,10 +54,10 @@ indirect path, and choose *Compose Up*.
 
 Then:
 
-1. Open `http://192.168.0.149:5274/admin` and sign in.
+1. Open `https://octo.lexcode.dev/admin` and sign in.
 2. On the Lidarr page, choose the root folder, quality profile and metadata
    profile.
-3. Add `http://192.168.0.149:5274` as the server in a Subsonic app, using your
+3. Add `https://octo.lexcode.dev` as the server in a Subsonic app, using your
    Navidrome login.
 4. Heart one song and check where the files land, who owns them, and that
    Navidrome shows them once.
@@ -115,8 +119,10 @@ docker compose up -d
 
 - `/mnt/user/appdata/octo` holds settings, the recovery code and caches. Back it
   up and keep it private.
-- LAN only: no proxy route or tunnel hostname is configured. The dashboard is
-  plain HTTP. Do not expose `/admin` or `/api/admin` publicly.
+- LAN only: `octo.lexcode.dev` resolves through the LAN wildcard and has no
+  Cloudflare Tunnel hostname. Traefik adds HTTPS; the hop from the Pi to Unraid
+  is plain HTTP on the LAN, as is the direct `:5274` address. Do not add a tunnel
+  hostname or otherwise expose `/admin` or `/api/admin` publicly.
 - `octo` and `yt-dlp-shim` have no user setting upstream; check ownership of new
   files on the share.
 

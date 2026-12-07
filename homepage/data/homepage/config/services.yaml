@@ -253,6 +253,11 @@
         icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/maintainerr.png
         server: docker
         container: maintainerr
+    - Octo:
+        href: "{{HOMEPAGE_VAR_OCTO_URL}}"
+        icon: https://cdn.jsdelivr.net/gh/winters27/octo@2026.12.05/octo/Assets/octo_logo.png
+        description: Subsonic proxy in front of Navidrome (Unraid)
+        # No `server: docker` status (it runs on Unraid) and no Homepage widget.
     - Audiobookshelf:
         href: "{{HOMEPAGE_VAR_AUDIOBOOKSHELF_URL}}"
         icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/audiobookshelf.svg
