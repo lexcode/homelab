@@ -6,6 +6,9 @@
 # https://github.com/winters27/octo
 # Left out: the starter Navidrome and a second slskd (see README.md).
 
+# Fixed so the CLI and Compose Manager Plus act on the same project.
+name: octo
+
 x-logging: &logging
   driver: json-file
   options:
@@ -76,8 +79,9 @@ services:
       - ytdlp-bin:/opt/ytdlp
       - ${MUSIC_PATH:-/mnt/user/Media/Music}:/music
 
-  # Optional sound-similarity analysis (--profile sonic). Off by default: it may
-  # use up to 2 GB and a full CPU core.
+  # Optional sound-similarity analysis. NOT started by a plain `docker compose up`.
+  # To enable it later, see "Enabling octo-sonic" in README.md. Off by default:
+  # it may use up to 2 GB and a full CPU core.
   octo-sonic:
     image: ghcr.io/winters27/octo-sonic:${OCTO_IMAGE_TAG:-2026.12.05}
     container_name: octo-sonic

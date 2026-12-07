@@ -31,13 +31,22 @@ added stay in the library.
 
 ## Deploy (on Unraid)
 
+Deployed 2026-12-07 as the **Compose Manager Plus** project `octo`, with its
+files in `/mnt/user/appdata/octo-compose` (an *indirect folder* stack,
+autostart on). It is not git-linked: after changing files here, copy them to
+that folder and use *Compose Up* in the plugin.
+
+To set it up again:
+
 ```bash
 mkdir -p /mnt/user/appdata/octo-compose /mnt/user/appdata/octo
 # copy compose.yml and .env.example into octo-compose, then:
 cd /mnt/user/appdata/octo-compose
-cp .env.example .env   # fill in LIDARR_API_KEY
-docker compose up -d
+cp .env.example .env && chmod 600 .env   # fill in LIDARR_API_KEY
 ```
+
+Then in Compose Manager Plus add a stack named `octo` with that folder as its
+indirect path, and choose *Compose Up*.
 
 Then:
 
@@ -63,6 +72,30 @@ Per upstream's docs, slskd's download folder must be the folder Octo uses as its
 library. The media stack's slskd downloads to `Downloads/soulseek`, which
 Lidarr, Beets and Kima also use. Repointing it would affect all of them, and a
 second slskd would need its own Soulseek account. Soulseek is therefore off.
+
+## Enabling octo-sonic (off by default)
+
+`octo-sonic` adds the "sounds alike" radio source and song transition profiles.
+It reads each library song once, one at a time, then only new or changed ones.
+Limits are 1 CPU core and 2 GB RAM; upstream publishes no typical usage or
+first-pass duration. It uses bliss-rs and FFmpeg (no AI model). The Unraid CPU
+has no AVX; upstream states no CPU requirement, and it has not been tried here.
+
+Enable, in the compose folder on Unraid:
+
+```bash
+# in .env: RADIO_SOUNDS_ALIKE=true
+docker compose --profile sonic up -d
+docker stats octo-sonic   # watch the first pass
+```
+
+Disable:
+
+```bash
+# in .env: RADIO_SOUNDS_ALIKE=false
+docker compose --profile sonic stop octo-sonic
+docker compose up -d
+```
 
 ## Data and security
 
