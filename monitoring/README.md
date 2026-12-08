@@ -102,7 +102,7 @@ docker compose up -d beszel-agent-remote
 
 It uses host networking to see the host's network interfaces.
 
-If the machine already runs a standalone agent, stop it first. To keep the same system in the hub, copy its data into `data/beszel_agent_data` before the first start.
+If the machine already runs a standalone agent, stop it first. To keep the same system in the hub, set `BESZEL_AGENT_KEY` and `BESZEL_AGENT_TOKEN` to the values that agent used, and copy its data into `data/beszel_agent_data` before the first start. An existing `.env` may hold values for a different hub.
 
 ### NVIDIA GPU
 
