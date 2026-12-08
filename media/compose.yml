@@ -140,7 +140,7 @@ services:
       - ./data/qbittorrent:/config
       - /mnt/usb/downloads2:/data/downloads2
       - /mnt/usb2/downloads:/data/downloads3
-      - /data/downloads-unraid:/data/downloads-unraid
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
     depends_on:
       vpn:
         condition: service_healthy
@@ -177,8 +177,13 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./data/sonarr:/config
-      - /data:/data
-      - /data/downloads-unraid:/data/downloads-unraid
+      # :rslave on every bind backed by the host's CIFS automounts: with Docker's default
+      # rprivate, a share that mounts after the container starts (every boot — the
+      # x-systemd.automount fires on first access) never appears inside it, leaving an
+      # empty directory until the container is restarted. Applies to all binds below
+      # and in the other services that carry :rslave.
+      - /data:/data:rslave
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
       - /mnt/usb/downloads2:/data/downloads2
       - /mnt/usb2/downloads:/data/downloads3
     ports:
@@ -209,10 +214,10 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./data/radarr:/config
-      - /data:/data
+      - /data:/data:rslave
       - /mnt/usb/downloads2:/data/downloads2
       - /mnt/usb2/downloads:/data/downloads3
-      - /data/downloads-unraid:/data/downloads-unraid
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
     ports:
       - 7878:7878
     labels:
@@ -233,10 +238,10 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./data/lidarr:/config
-      - /data:/data
+      - /data:/data:rslave
       - /mnt/usb/downloads2:/data/downloads2
       - /mnt/usb2/downloads:/data/downloads3
-      - /data/downloads-unraid:/data/downloads-unraid
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
@@ -281,10 +286,10 @@ services:
       # Libraries and downloads, at the same container paths as the other *arr apps.
       # Identical paths on both sides are what make imports work without remote path
       # mappings. The audiobook/ebook roots live under /data (see media/README.md).
-      - /data:/data
+      - /data:/data:rslave
       - /mnt/usb/downloads2:/data/downloads2
       - /mnt/usb2/downloads:/data/downloads3
-      - /data/downloads-unraid:/data/downloads-unraid
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
     ports:
       - ${CHAPTARR_PORT:-8789}:8789
     labels:
@@ -313,7 +318,7 @@ services:
     volumes:
       - /etc/localtime:/etc/localtime:ro
       - ./data/bazarr:/config
-      - /data:/data
+      - /data:/data:rslave
     ports:
       - 6767:6767
     labels:
@@ -465,7 +470,7 @@ services:
       - UN_LIDARR_0_PATHS_0=/data/downloads-unraid/qbittorrent/completed
     volumes:
       - /etc/localtime:/etc/localtime:ro
-      - /data/downloads-unraid:/data/downloads-unraid
+      - /data/downloads-unraid:/data/downloads-unraid:rslave
     depends_on:
       - sonarr
       - radarr
@@ -498,11 +503,11 @@ services:
       # file by writing a new inode and renaming over it, and a single-file bind mount keeps
       # serving the old inode, so a `git pull` would silently not reach the container.
       - ./beets:/beets:ro
-      - ${MUSIC_INBOX_DIR:-/data/music-inbox}:/music-inbox
+      - ${MUSIC_INBOX_DIR:-/data/music-inbox}:/music-inbox:rslave
       # slskd's download directory (Soulseek singles). A separate root from /music-inbox so
       # the hourly --group-albums import-auto timer cannot mistake loose tracks for an album.
-      - /data/downloads-unraid/soulseek:/soulseek-downloads
-      - ${MUSIC_LIBRARY_DIR:-/data/music-unraid}:/music
+      - /data/downloads-unraid/soulseek:/soulseek-downloads:rslave
+      - ${MUSIC_LIBRARY_DIR:-/data/music-unraid}:/music:rslave
     networks:
       servarrnetwork:
         ipv4_address: ${BEETS_IP:-172.39.0.11}
@@ -556,7 +561,7 @@ services:
       # Same host directory is mounted into beets as /soulseek-downloads, and Lidarr already
       # sees it under /data/downloads-unraid — identical container paths are what keep
       # imports working without remote path mappings.
-      - /data/downloads-unraid/soulseek:/downloads
+      - /data/downloads-unraid/soulseek:/downloads:rslave
     depends_on:
       vpn:
         condition: service_healthy

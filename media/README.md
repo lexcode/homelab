@@ -375,11 +375,11 @@ stat -c '%u %g %n' /data/music-inbox /data/music-unraid
 
 All three numbers should agree.
 
-**`Transport endpoint is not connected` / empty inbox.** The `x-systemd.automount` mount dropped. The container keeps its stale bind mount, so remount on the host and then restart the container:
+**`Transport endpoint is not connected` / empty inbox.** The `x-systemd.automount` mount dropped. The binds carry `:rslave`, so remounting on the host is normally enough — the container sees the new mount without a restart. Restart only if the container was created before `:rslave` was in `compose.yml`:
 
 ```bash
 sudo mount -a
-docker compose restart beets
+docker compose exec beets ls /music-inbox | head   # should list files again
 ```
 
 **A re-run prints `Skipped N paths` and doesn't prompt for a file you skipped earlier.** Expected — `import.incremental` remembers skip decisions, not just successful imports, so it won't re-ask on its own. Use `./beets/beet.sh retry "<path>"` to force that one item back to a prompt.
@@ -641,9 +641,25 @@ sudo mount -a
 
 `x-systemd.automount` triggers mounts on access and integrates cleanly with systemd.
 
+### 5. Make the mounts visible to containers after boot
+
+An automount is only a placeholder until something touches it, so at boot Docker can start the containers before the real CIFS mounts exist. With Docker's default `rprivate` bind propagation, a container keeps the mount table it was created with: shares that mount afterwards never appear inside it, and Radarr/Sonarr/Lidarr show empty libraries until restarted. `_netdev` and other `fstab` options do not change this — they govern the host mount, not what a running container sees.
+
+Two pieces handle it:
+
+- **`:rslave` on every bind backed by a share** (`- /data:/data:rslave` and friends in `compose.yml`). Host mounts and remounts then propagate into running containers, which also covers a NAS that drops and comes back.
+- **`systemd/media.service` waits for the shares** — `After=remote-fs.target network-online.target`, `RequiresMountsFor=` and `ExecStartPre=mountpoint -q …` for the main roots — so the stack is not brought up against empty mount points; `Restart=on-failure` retries until the NAS answers.
+
+Verify after a reboot, without restarting anything:
+
+```bash
+docker inspect radarr --format '{{range .Mounts}}{{.Destination}} {{.Propagation}}{{"\n"}}{{end}}'   # /data → rslave
+docker exec radarr ls /data/movies | head
+```
+
 If you prefer small helper scripts (e.g. health checks or forced remounts), keep them in this repo next to the stack; the important part is that **the host always presents a stable `/data/...` tree** before you rely on the apps.
 
-### 5. If you skip NAS mounts
+### 6. If you skip NAS mounts
 
 Keep all library paths on local disks under `/data` (or change the bind mounts in `compose.yml` to match your layout).
 
@@ -652,7 +668,7 @@ Keep all library paths on local disks under `/data` (or change the bind mounts i
 - `./data/*` — container configs (gitignored or local only; do not commit secrets)
 - `/data` on host — libraries, downloads root (as configured in each app)
 
-On the reference host `/data` is not a disk: it is a directory carrying ten host-side CIFS automounts, from Unraid (`192.168.0.149` → `Media/{Downloads,Movies,Shows,Animes,Music,Music-Inbox}`) and a second NAS (`192.168.0.10` → `Media/{Movies,TV Shows,Music,Documents}`). The `-unraid` suffixed roots and the plain ones therefore sit on **different** filesystems, which is why an import between them copies instead of hardlinking. `/mnt/usb/downloads2` and `/mnt/usb2/downloads` are plain directories on the host's root filesystem despite the name — no USB disk is mounted there.
+On the reference host `/data` is not a disk: it is a directory carrying thirteen host-side CIFS automounts, from Unraid (`192.168.0.149` → `Media/{Downloads,Movies,Shows,Animes,Music,Music-Inbox,Podcasts,eBooks,Audiobooks}`) and a second NAS (`192.168.0.10` → `Media/{Movies,TV Shows,Music,Documents}`). The `-unraid` suffixed roots and the plain ones therefore sit on **different** filesystems, which is why an import between them copies instead of hardlinking. `/mnt/usb/downloads2` and `/mnt/usb2/downloads` are plain directories on the host's root filesystem despite the name — no USB disk is mounted there.
 
 ### Example host `/data` tree
 
