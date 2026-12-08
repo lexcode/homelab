@@ -1,0 +1,12 @@
+# Opt-in for hosts with an NVIDIA GPU. Enable it with COMPOSE_FILE in .env.
+# Requires nvidia-container-toolkit on the host.
+services:
+  beszel-agent:
+    image: henrygd/beszel-agent-nvidia:latest
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [utility]

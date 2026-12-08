@@ -91,7 +91,7 @@ The proxy stack joins `monitoringnetwork`. Both `beszel` and `dozzle` carry `tra
 
 ## Remote Beszel agents
 
-This compose file runs **hub + agent on one machine**. Other hosts can run only `henrygd/beszel-agent` pointing `HUB_URL` at your hub's reachable URL; they are not defined here. Each remote machine needs its own token — in the Beszel UI go to **Systems → Add System**, copy the token shown, and set it as `TOKEN` in the agent's environment on that machine. The same `KEY` from this machine's `.env` is reused across all agents.
+This compose file runs **hub + agent on one machine**. Other hosts can run only `henrygd/beszel-agent` pointing `HUB_URL` at your hub's reachable URL; [`agent/`](agent/README.md) defines that agent-only stack, with opt-in NVIDIA GPU support. Each remote machine needs its own token — in the Beszel UI go to **Systems → Add System**, copy the token shown, and set it as `TOKEN` in the agent's environment on that machine. The same `KEY` from this machine's `.env` is reused across all agents.
 
 ## Dozzle
 
@@ -163,4 +163,5 @@ See [Dozzle's container actions documentation](https://dozzle.dev/guide/actions)
 
 - `compose.yml` — services and network
 - `.env.example` — template (no secrets)
+- `agent/` — agent-only stack for remote hosts
 - `./data/` — runtime data (gitignored in the parent repo)

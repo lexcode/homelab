@@ -109,6 +109,7 @@ monitoring/
 ├── compose.yml               # Beszel hub, Beszel agent, Dozzle
 ├── .env.example
 ├── README.md                 # Keys, mounts, remote agents, Dozzle actions
+├── agent/                    # Agent-only stack for remote hosts (optional NVIDIA GPU)
 └── data/                     # Hub/agent state (not committed)
 ```
 
