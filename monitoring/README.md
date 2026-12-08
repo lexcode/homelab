@@ -71,6 +71,7 @@ Docker Compose stack combining:
 
 - **`beszel`**: Hub UI + API, data in `./data/beszel_data`.
 - **`beszelagent`**: `network_mode: service:beszel` so the agent shares the hub's network namespace; no separate published ports for the agent process.
+- **`beszel-agent-remote`**: Agent only, for other machines (profile `remote-agent`).
 - **`dozzle`**: Log viewer UI on port `8181`, connects to remote agents via `DOZZLE_REMOTE_AGENT`, and enables container actions (see [Container actions](#container-actions)).
 - **`dozzle-agent`**: Exposes this machine's Docker socket to other Dozzle UIs on port `7007`.
 - **Volumes**: `./data/beszel_agent_data` holds agent state; `./data/beszel_data` is the hub database and keys; `./data/dozzle_data` holds Dozzle session and auth data.
@@ -91,7 +92,33 @@ The proxy stack joins `monitoringnetwork`. Both `beszel` and `dozzle` carry `tra
 
 ## Remote Beszel agents
 
-This compose file runs **hub + agent on one machine**. Other hosts can run only `henrygd/beszel-agent` pointing `HUB_URL` at your hub's reachable URL; [`agent/`](agent/README.md) defines that agent-only stack, with opt-in NVIDIA GPU support. Each remote machine needs its own token — in the Beszel UI go to **Systems → Add System**, copy the token shown, and set it as `TOKEN` in the agent's environment on that machine. The same `KEY` from this machine's `.env` is reused across all agents.
+`beszel` and `beszelagent` run the **hub + agent on one machine**. Other hosts run only `beszel-agent-remote`, with `BESZEL_URL` in their `.env` set to the hub's reachable URL. Each remote machine needs its own token — in the Beszel UI go to **Systems → Add System**, copy the token shown, and set it as `TOKEN` in the agent's environment on that machine. The same `KEY` from this machine's `.env` is reused across all agents.
+
+On the remote machine, start only that service. A plain `docker compose up -d` starts the hub, not this agent.
+
+```bash
+docker compose up -d beszel-agent-remote
+```
+
+It uses host networking to see the host's network interfaces.
+
+If the machine already runs a standalone agent, stop it first. To keep the same system in the hub, copy its data into `data/beszel_agent_data` before the first start.
+
+### NVIDIA GPU
+
+The default image cannot read NVIDIA GPUs. On a remote host with one:
+
+1. Install the NVIDIA Container Toolkit and register it with Docker. Restarting Docker interrupts running containers. On Arch:
+
+   ```bash
+   sudo pacman -S nvidia-container-toolkit
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+
+2. In that host's `.env`, uncomment `BESZEL_AGENT_IMAGE` and `BESZEL_AGENT_RUNTIME`.
+3. Run `docker compose up -d beszel-agent-remote`.
+4. Check that `docker exec beszel-agent nvidia-smi -L` lists the card.
 
 ## Dozzle
 
@@ -163,5 +190,4 @@ See [Dozzle's container actions documentation](https://dozzle.dev/guide/actions)
 
 - `compose.yml` — services and network
 - `.env.example` — template (no secrets)
-- `agent/` — agent-only stack for remote hosts
 - `./data/` — runtime data (gitignored in the parent repo)

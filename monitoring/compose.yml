@@ -43,6 +43,27 @@ services:
       TOKEN: ${BESZEL_AGENT_TOKEN}
       HUB_URL: ${BESZEL_URL}
 
+  # Agent for machines that report to a hub elsewhere. The profile keeps it out of
+  # a plain `docker compose up`; start it by name.
+  beszel-agent-remote:
+    image: ${BESZEL_AGENT_IMAGE:-henrygd/beszel-agent:latest}
+    container_name: beszel-agent
+    profiles: ["remote-agent"]
+    restart: unless-stopped
+    runtime: ${BESZEL_AGENT_RUNTIME:-runc}
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./data/beszel_agent_data:/var/lib/beszel-agent
+    environment:
+      LISTEN: ${BESZEL_AGENT_LISTEN:-45876}
+      KEY: ${BESZEL_AGENT_KEY}
+      TOKEN: ${BESZEL_AGENT_TOKEN}
+      HUB_URL: ${BESZEL_URL}
+      # Only read by the nvidia runtime
+      NVIDIA_VISIBLE_DEVICES: all
+      NVIDIA_DRIVER_CAPABILITIES: utility
+
     # optional but helpful log viewer
   dozzle:
     image: amir20/dozzle:latest

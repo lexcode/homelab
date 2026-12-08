@@ -1,7 +1,6 @@
 /media/data/*
 /audiobookshelf/data/*
 /monitoring/data/*
-/monitoring/agent/data/*
 /documents/data/*
 /homepage/data/homepage/config/logs/*
 /analytics/data/*
