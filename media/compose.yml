@@ -226,6 +226,10 @@ services:
       - traefik.http.routers.radarr.entrypoints=websecure
       - traefik.http.routers.radarr.tls.certresolver=letsencrypt
       - traefik.http.services.radarr.loadbalancer.server.port=7878
+    depends_on:
+      vpn:
+        condition: service_healthy
+        restart: true
     networks:
       servarrnetwork:
         ipv4_address: ${RADARR_IP:-172.39.0.4}
