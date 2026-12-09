@@ -22,3 +22,4 @@
 # Generated / local artifacts
 graphify-out/
 audit.log
+.claude/settings.json
