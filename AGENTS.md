@@ -227,25 +227,11 @@ Do not duplicate information unnecessarily.
 
 Use skills for workflows that are conditional, specialised, or reusable.
 
-Before starting a relevant task:
-
-- Check the available skills in the repository.
-- Load only the skill relevant to the current task.
-- Follow its instructions and referenced resources.
-- Do not apply unrelated specialist workflows.
-
 Examples:
 
 - Security reviews → `security-audit`.
 - Media stack work or troubleshooting (Radarr, Sonarr, Lidarr, Prowlarr,
   Bazarr, Seerr, qBittorrent/VPN, Beets) → `arr-media-stack`.
-- Docker Compose changes → use an available Compose-specific skill,
-  if one exists.
-- Proxmox migration → use a Proxmox-specific skill, if one exists.
-- Backup and recovery work → use a backup/recovery skill, if one exists.
-
-If a workflow is repeated and substantial, consider creating a dedicated
-skill instead of expanding this file.
 
 Do not create a skill for a one-off task or duplicate the same instructions
 in multiple places.
@@ -270,10 +256,8 @@ Before completing a task, provide:
 
 ## 12. Communication
 
-- Be direct and technically precise.
 - Explain risks before recommending infrastructure changes.
 - Distinguish verified facts from assumptions.
-- Prefer practical solutions over unnecessary complexity.
 - Ask only for information that is genuinely needed.
 - If the requested approach is unsafe or unnecessarily complex, explain
   why and recommend a better alternative.
