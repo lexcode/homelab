@@ -16,6 +16,7 @@
 /teslamate/data/*
 /n8n/data/*
 /n8n-sandbox/data/*
+/hermes/data/*
 .env
 .cursor/*
 
