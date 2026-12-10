@@ -115,6 +115,39 @@ docker compose --profile sonic stop octo-sonic
 docker compose up -d
 ```
 
+## Play history (ListenBrainz)
+
+Per upstream's README (not checked against its source):
+
+- Octo passes plays of **library** songs on to Navidrome, so Navidrome's play
+  counts keep working while apps point at Octo.
+- With a ListenBrainz token set, Octo sends plays of songs **outside** the
+  library to ListenBrainz itself, and turns on LB Radio stations. Upstream does
+  not say whether the token is per user.
+
+To log everything in ListenBrainz, each side sends its own plays:
+
+1. Create a [ListenBrainz](https://listenbrainz.org) account and copy the user
+   token from its settings page.
+2. **Library plays, through Navidrome:** in Navidrome's web UI, open
+   *Personal* settings and connect ListenBrainz with the token. Each Navidrome
+   user does this for their own account. Navidrome runs on Unraid outside this
+   repo.
+3. **Songs outside the library, through Octo:** enter the token in the Octo
+   dashboard (`https://octo.lexcode.dev/admin`). Upstream does not name the
+   page.
+4. Check, through `octo.lexcode.dev` in a music app:
+   - Play a library song past half its length. Its play count goes up in
+     Navidrome, and it appears **once** on your ListenBrainz profile.
+   - Play a song outside the library. It appears on your ListenBrainz profile.
+   - If a library song appears twice, two sides are sending it: turn one off.
+
+Earlier plays are not sent. A song counts only once played past about half its
+length (or 4 minutes), and only if the music app reports plays.
+
+The token is a credential: enter it in the UIs only. Octo stores it in
+`/mnt/user/appdata/octo`. Do not put it in `.env.example` or this repo.
+
 ## Data and security
 
 - `/mnt/user/appdata/octo` holds settings, the recovery code and caches. Back it
