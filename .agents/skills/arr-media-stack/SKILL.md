@@ -87,6 +87,7 @@ Work down and stop at the first rung that fails — everything below inherits th
 | Torrents stall at 0 peers while outbound still works | qBittorrent `[BitTorrent] Session\Interface` must be `wg0`; `MTU=1280` and the IPv6-off sysctls are already set on `vpn` |
 | Downloads finish but no inbound peers, ever | PIA's forwarded port must equal qBittorrent's listen port. Compare `media/data/pia-shared/port.dat`, `[BitTorrent] Session\Port` in `media/data/qbittorrent/qBittorrent/qBittorrent.conf`, `TORRENTING_PORT` in `.env`, and what the namespace actually binds: `docker exec vpn ss -lun` |
 | Torrents download, nothing reaches the library | `[BitTorrent] Session\DefaultSavePath` must sit inside a mounted root (the `-unraid` shares or `/data/downloads-unraid`); a path outside them writes into the container's writable layer and vanishes on recreate |
+| Radarr/Sonarr/Lidarr show empty libraries or missing root folders after a reboot, fixed by restarting the containers | the share-backed binds lost `:rslave` (check `docker inspect` → `Propagation`), or the containers predate it and need one `docker compose up -d` to be recreated |
 | Import fails: "path does not exist" / "no files found" | qBittorrent and the \*arr app must see the same host path at the same container path. Check the storage map below before inventing a remote path mapping |
 | Import fails: permission denied | `PUID`/`PGID` must match the CIFS mount options' `uid=`/`gid=`; CIFS ownership comes from the mount, not the server |
 | Hardlink or instant move fails | download root and library root on different shares — see the storage map; two NAS boxes means copies |
@@ -99,7 +100,7 @@ Work down and stop at the first rung that fails — everything below inherits th
 
 ## Storage map
 
-`/data` is a plain directory on the Pi that carries ten host-side CIFS automounts, from two different NAS boxes. The \*arr containers see all of it through one `- /data:/data` bind.
+`/data` is a plain directory on the Pi that carries thirteen host-side CIFS automounts, from two different NAS boxes. The \*arr containers see all of it through one `- /data:/data:rslave` bind.
 
 | Host path | Backed by | Notes |
 | --- | --- | --- |
@@ -114,7 +115,7 @@ Current root folders (`GET /api/v3/rootfolder` is authoritative): Radarr `/data/
 What follows, and what to re-check before touching a mount:
 
 - Identical container paths on both sides is what makes imports work without remote path mapping. Adding a host path for one side only breaks every in-flight import from that root.
-- The mounts are host-side autofs. When one drops, the container keeps a valid bind to an empty directory and the app reports the path as accessible — an empty library is the symptom, not an error.
+- The mounts are host-side autofs, and every share-backed bind carries `:rslave` so mounts that appear after a container starts (every boot) or come back after a drop propagate into it. Without `:rslave` (Docker's default is `rprivate`) the container keeps a valid bind to an empty directory and the app reports the path as accessible — an empty library after a reboot, fixed only by a restart, is that symptom. `docker inspect <c> --format '{{range .Mounts}}{{.Destination}} {{.Propagation}} {{end}}'` shows which one a container got. `systemd/media.service` also waits for the main shares before `docker compose up`.
 - Hardlinks and atomic moves need one filesystem. The two NAS boxes plus the SD card are three, so an import across them copies. Check with `stat -f -c %d <download-root> <library-root>` on the Pi.
 - Downloads default to `/data/downloads-unraid/qbittorrent/completed`; the `radarr`, `tv-sonarr` and `lidarr` categories inherit that path. Writing torrent data to `/data/downloads2` or `/data/downloads3` means writing to the SD card.
 

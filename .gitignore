@@ -18,3 +18,8 @@
 /n8n-sandbox/data/*
 .env
 .cursor/*
+
+# Generated / local artifacts
+graphify-out/
+audit.log
+.claude/settings.json
