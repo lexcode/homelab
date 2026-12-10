@@ -226,9 +226,6 @@ Project skills for this repository:
 - Security reviews → `security-audit`.
 - Work or troubleshooting in the `media/` stack → `arr-media-stack`.
 
-If a workflow is repeated and substantial, consider creating a dedicated
-skill instead of expanding this file.
-
 Do not create a skill for a one-off task or duplicate the same instructions
 in multiple places.
 
