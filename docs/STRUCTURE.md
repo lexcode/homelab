@@ -29,6 +29,7 @@ homelab/
 ├── n8n/                      # LAN-only n8n workflow automation (SQLite)
 ├── n8n-sandbox/              # n8n Assistant code-execution sandbox (privileged runner)
 ├── ai-memory/                # Shared coding-agent memory server
+├── hermes/                   # Sandboxed Hermes Agent (desktop PC, local model)
 ├── proxy/                    # cloudflared + Nginx Proxy Manager (+ optional Tailscale)
 ├── dns/                      # AdGuard Home
 └── systemd/                  # Optional unit files to start stacks at boot
@@ -273,6 +274,22 @@ ai-memory/
 ├── .env.example
 ├── README.md             # Pi setup, migration, and client configuration
 └── data/                 # Wiki, database, logs, and other state (not committed)
+```
+
+---
+
+## `hermes/`
+
+Runs on the desktop PC, next to the omarchy-llm-manager llama-server.
+
+```text
+hermes/
+├── compose.yml           # hermes + llama-proxy / llama-relay socket bridge (hermes-network)
+├── .env.example
+├── README.md             # Sandbox design, model setup, autonomy, LAN caveat
+└── data/                 # Not committed
+    ├── hermes/           # Hermes home (/opt/data): config, .env, memory, sessions, skills
+    └── workspace/        # What the agent builds (/workspace)
 ```
 
 ---

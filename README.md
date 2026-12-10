@@ -65,6 +65,7 @@ See **[docs/STRUCTURE.md](docs/STRUCTURE.md)** for a directory tree of the whole
 | [`n8n/`](n8n/)               | LAN-only [n8n](https://n8n.io/) workflow automation with SQLite storage — see **[n8n/README.md](n8n/README.md)**. |
 | [`n8n-sandbox/`](n8n-sandbox/) | Code-execution sandbox for n8n Assistant: sandbox-api, privileged Docker-in-Docker runner, and bundled SearXNG (`n8n-searxng.lexcode.dev`; sandbox API at `n8n-sandbox-api.lexcode.dev`) — see **[n8n-sandbox/README.md](n8n-sandbox/README.md)**. |
 | [`ai-memory/`](ai-memory/) | [ai-memory](https://github.com/akitaonrails/ai-memory) server for shared coding-agent context — see **[ai-memory/README.md](ai-memory/README.md)**. |
+| [`hermes/`](hermes/) | Sandboxed [Hermes Agent](https://github.com/NousResearch/hermes-agent) on the **desktop PC**, using the local model from [omarchy-llm-manager](https://github.com/lexcode/omarchy-llm-manager) — see **[hermes/README.md](hermes/README.md)**. |
 | [`proxy/`](proxy/)           | [Cloudflare Tunnel](https://github.com/cloudflare/cloudflared) + Nginx Proxy Manager + optional [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) for video/high-bandwidth services — see **[proxy/README.md](proxy/README.md)**.                                                  |
 | [`dns/`](dns/)               | LAN DNS / filtering ([AdGuard Home](https://github.com/AdguardTeam/AdGuardHome)) — **primary** on Raspberry Pi 5, **secondary** on Unraid; DHCP DNS via **UniFi Dream Machine Pro** — see **[dns/README.md](dns/README.md)**. |
 | [`resonarr/`](resonarr/)     | Resonarr API and persistent download worker, published from GHCR — see **[resonarr/README.md](resonarr/README.md)**. |
@@ -270,6 +271,19 @@ Quick start:
 cd ai-memory
 cp .env.example .env   # set AI_MEMORY_AUTH_TOKEN and AI_MEMORY_ALLOWED_HOSTS
 mkdir -p data
+docker compose up -d
+```
+
+## Hermes Agent
+
+Runs on the **desktop PC**, not the Pi. See **[hermes/README.md](hermes/README.md)** for the sandbox design, model setup, autonomy (yolo) mode, and the LAN egress caveat.
+
+Quick start:
+
+```bash
+cd hermes
+cp .env.example .env   # set HERMES_UID/HERMES_GID
+mkdir -p data/hermes data/workspace
 docker compose up -d
 ```
 
