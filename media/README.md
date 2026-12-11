@@ -111,7 +111,7 @@ The download client’s save path and category have to land inside `/data/downlo
 
 Scene releases such as `Modern.Family.S01E18.720p.HDTV.x264-CTU` ship as `.rar` + `.r00…` volumes. Sonarr, Radarr and Lidarr never extract, so the queue shows `Found archive file, might need to be extracted` and the import stays `importPending` forever. [Unpackerr](https://unpackerr.zip) polls their queues, extracts completed archives next to the download, and the normal import follows. It deletes only what it extracted, after import; the original archive stays for seeding.
 
-It needs each app's API key in `.env` (`SONARR_API_KEY`, `RADARR_API_KEY`, `LIDARR_API_KEY`) and mounts `/data/downloads-unraid` at the same path as the \*arr apps, which is what lets it open the path the queue reports. It watches `/data/downloads-unraid/qbittorrent/completed`, the root all three categories use. Deploy it with `docker compose up -d --no-deps unpackerr`: its `depends_on` would otherwise recreate Sonarr, Radarr, Lidarr and `vpn`, which orphans qBittorrent, Prowlarr, FlareSolverr and slskd (see *VPN troubleshooting*). Check `docker compose logs unpackerr` for `Extraction Queued` / `Extracted`.
+It needs each app's API key in `.env` (`SONARR_API_KEY`, `RADARR_API_KEY`, `LIDARR_API_KEY`) and mounts `/data/downloads-unraid` at the same path as the \*arr apps, which is what lets it open the path the queue reports. It watches `/data/downloads-unraid/qbittorrent/completed`, the root all three categories use. Deploy it with `docker compose up -d --no-deps unpackerr`: its `depends_on` would otherwise recreate Sonarr, Radarr, Lidarr and `vpn`, which orphans qBittorrent, Prowlarr and FlareSolverr (see *VPN troubleshooting*). Check `docker compose logs unpackerr` for `Extraction Queued` / `Extracted`.
 
 ## Reverse proxy
 
@@ -454,9 +454,22 @@ The share cache is kept on disk (`SLSKD_SHARE_CACHE_STORAGE_MODE=Disk`) and scan
 
 1. **Soulseek account.** Required before slskd can log in, and it is free — but there is **no web sign-up**: slsknet.org's registration path answers `403`, and slskd has no account-creation feature of its own. An account is created from inside a Soulseek client's login window. The reference client is [SoulseekQt](https://www.slsknet.org/news/) (download page → Windows/macOS builds); registering from its login dialog asks for a username, password and email. Already had a Soulseek account in any client? Reuse it — `SLSK_USERNAME` / `SLSK_PASSWORD` are just that login.
 2. **Environment.** In `.env`, set `SLSK_USERNAME` / `SLSK_PASSWORD` for the network account and `SLSKD_USERNAME` / `SLSKD_PASSWORD` for the web UI. Upstream's web default is `slskd` / `slskd`; do not leave it there. Empty `SLSK_*` values do not stop the container — it starts and simply never connects.
-3. **Host directory.** `mkdir -p data/slskd /data/downloads-unraid/soulseek`, both owned by `PUID`/`PGID`.
-4. **Start.** `docker compose up -d slskd` (it waits for the `vpn` health check).
+3. **Host directories.** `mkdir -p data/slskd data/pia-slskd data/pia-slskd-shared /data/downloads-unraid/soulseek`, all owned by `PUID`/`PGID`. `MUSIC_LIBRARY_DIR` (the share) must already be mounted.
+4. **Start.** `docker compose up -d vpn-slskd slskd`. slskd waits for the `vpn-slskd` health check, then scans the share before it opens any port: allow about 5 minutes before the UI answers.
 5. **Log in.** `https://slskd.lexcode.dev` or `http://<host>:5030`, with the `SLSKD_*` credentials.
+6. **Check the port and share.** Run the checks under *Its own VPN session and listening port*, then rescan from Octo's Soulseek → Sharing page.
+
+**Upgrading an install where slskd still ran inside `vpn`** (before ADR 0003). Port `5030` and the slskd Traefik label move from `vpn` to `vpn-slskd`, so `vpn` has to be recreated first to free the port. That briefly restarts qBittorrent, Prowlarr and FlareSolverr:
+
+```bash
+git pull
+mkdir -p data/pia-slskd data/pia-slskd-shared
+cp -p data/slskd/slskd.yml data/slskd/slskd.yml.bak       # the hook edits this file
+docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent
+docker compose up -d vpn-slskd slskd
+```
+
+Anything else that talks to slskd by `172.39.0.2:5030` must switch to `172.39.0.14:5030` (`VPN_SLSKD_IP`). The host port and `slskd.lexcode.dev` are unchanged.
 
 The order is not strict: with empty `SLSK_*` values the container still starts and simply stays offline, so an account can be obtained afterwards. `.env` is read at container creation, so after adding credentials re-create the service (`docker compose up -d --force-recreate slskd`) — a plain `restart` keeps the old environment. Log out of any desktop Soulseek client once slskd is connected; two sessions on one username is at best confusing.
 
