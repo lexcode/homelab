@@ -1,5 +1,7 @@
 # Soulseek via slskd, behind the existing PIA VPN
 
+> **Amended by [ADR 0003](0003-slskd-own-pia-session.md):** slskd now runs in its own PIA session (`vpn-slskd`) with its own forwarded port, and shares the music library. It is no longer a firewalled client.
+
 Lidarr only acquires whole releases it can match against MusicBrainz, so individual tracks — singles, compilation-only cuts, radio rips — never arrive through it. They are added to the `media/` stack through **Soulseek**, the peer-to-peer network where users share individual files, using [**slskd**](https://github.com/slskd/slskd) as the client. slskd runs as a new `slskd` service with `network_mode: service:vpn`, downloads into the Unraid downloads share at `/data/downloads-unraid/soulseek`, and those files are filed into the library by Beets (`./beets/beet.sh import-soulseek`, `--singletons`), not by Lidarr.
 
 The service is deliberately a **firewalled** Soulseek client. PIA forwards exactly one port per account and `./scripts/port-sync.sh` already assigns it to qBittorrent, so slskd has no reachable listening port: it can search and it can download, but peers cannot connect to it, which costs queue position and makes uploading (sharing back) impossible. That was accepted over the alternatives below.

@@ -33,6 +33,8 @@ Docker Compose stack for qBittorrent (through a WireGuard PIA VPN), Sonarr, Rada
    mkdir -p \
      data/pia \
      data/pia-shared \
+     data/pia-slskd \
+     data/pia-slskd-shared \
      data/qbittorrent \
      data/sonarr \
      data/radarr \
@@ -51,7 +53,7 @@ Docker Compose stack for qBittorrent (through a WireGuard PIA VPN), Sonarr, Rada
 
 3. **PIA WireGuard data** (first run)
 
-   The `vpn` service uses `./data/pia` and `./data/pia-shared`. These are pre-created in the step above.
+   The `vpn` service uses `./data/pia` and `./data/pia-shared`; `vpn-slskd` (slskd's own PIA session) uses `./data/pia-slskd` and `./data/pia-slskd-shared`. These are pre-created in the step above.
 
 4. **Start**
 
@@ -101,7 +103,7 @@ In-app settings that follow from the network namespaces and the mount layout —
 | Bazarr → Settings → Sonarr / Radarr | `http://sonarr:8989` / `http://radarr:7878` | same network |
 | Seerr → Settings → Services | `http://radarr:7878` / `http://sonarr:8989` | same network |
 | Maintainerr → media server and \*arr connections | container names on `servarrnetwork` | same network |
-| slskd API consumers (a Kima instance, soularr, `curl`) → slskd | `http://172.39.0.2:5030`, or `http://<host>:5030` / `https://slskd.lexcode.dev` from outside Docker | `slskd` has no address of its own — it shares the `vpn` namespace, so `http://slskd:5030` does not resolve |
+| slskd API consumers (Octo, soularr, `curl`) → slskd | `http://172.39.0.14:5030` (`VPN_SLSKD_IP`), or `http://<host>:5030` / `https://slskd.lexcode.dev` from outside Docker | `slskd` has no address of its own — it shares the `vpn-slskd` namespace, so `http://slskd:5030` does not resolve |
 
 The download client’s save path and category have to land inside `/data/downloads2`, `/data/downloads3` or `/data/downloads-unraid`. Those are the only download roots mounted into qBittorrent, and it and the \*arr apps see all three at identical container paths — which is what makes imports work without remote path mapping.
 
@@ -109,7 +111,7 @@ The download client’s save path and category have to land inside `/data/downlo
 
 Scene releases such as `Modern.Family.S01E18.720p.HDTV.x264-CTU` ship as `.rar` + `.r00…` volumes. Sonarr, Radarr and Lidarr never extract, so the queue shows `Found archive file, might need to be extracted` and the import stays `importPending` forever. [Unpackerr](https://unpackerr.zip) polls their queues, extracts completed archives next to the download, and the normal import follows. It deletes only what it extracted, after import; the original archive stays for seeding.
 
-It needs each app's API key in `.env` (`SONARR_API_KEY`, `RADARR_API_KEY`, `LIDARR_API_KEY`) and mounts `/data/downloads-unraid` at the same path as the \*arr apps, which is what lets it open the path the queue reports. It watches `/data/downloads-unraid/qbittorrent/completed`, the root all three categories use. Deploy it with `docker compose up -d --no-deps unpackerr`: its `depends_on` would otherwise recreate Sonarr, Radarr, Lidarr and `vpn`, which orphans qBittorrent, Prowlarr, FlareSolverr and slskd (see *VPN troubleshooting*). Check `docker compose logs unpackerr` for `Extraction Queued` / `Extracted`.
+It needs each app's API key in `.env` (`SONARR_API_KEY`, `RADARR_API_KEY`, `LIDARR_API_KEY`) and mounts `/data/downloads-unraid` at the same path as the \*arr apps, which is what lets it open the path the queue reports. It watches `/data/downloads-unraid/qbittorrent/completed`, the root all three categories use. Deploy it with `docker compose up -d --no-deps unpackerr`: its `depends_on` would otherwise recreate Sonarr, Radarr, Lidarr and `vpn`, which orphans qBittorrent, Prowlarr and FlareSolverr (see *VPN troubleshooting*). Check `docker compose logs unpackerr` for `Extraction Queued` / `Extracted`.
 
 ## Reverse proxy
 
@@ -117,7 +119,7 @@ The proxy stack joins `servarrnetwork`. `sonarr`, `radarr`, `lidarr`, `chaptarr`
 
 Two cases need a non-default backend address:
 
-- `prowlarr`, `qbittorrent`, `flaresolverr` and `slskd` run with `network_mode: service:vpn`, so their routing labels live on the `vpn` container instead (each router declares its own `loadbalancer.server.port` explicitly).
+- `prowlarr`, `qbittorrent` and `flaresolverr` run with `network_mode: service:vpn`, so their routing labels live on the `vpn` container instead (each router declares its own `loadbalancer.server.port` explicitly). `slskd` runs with `network_mode: service:vpn-slskd`, so its label lives on `vpn-slskd`.
 - `suggestarr` runs with `network_mode: host`, so it has no IP on `servarrnetwork` for Traefik's Docker provider to discover. Its router therefore declares `loadbalancer.server.url` pointing at the host's LAN IP and `SUGGESTARR_PORT` — that address must stay reachable from the Traefik container.
 
 FlareSolverr is not currently routed publicly.
@@ -412,38 +414,62 @@ This is not a Lidarr replacement. Lidarr keeps monitoring artists and grabbing r
 
 [realies/soulseek-docker](https://github.com/realies/soulseek-docker) packages the SoulseekQt desktop application behind a noVNC browser view. It works, but it has no API, no automation surface, and on this host it runs under **Box64 emulation** (`linux/arm64` via emulation, not native). slskd publishes native `arm64` images, and its API is what every other tool in this space binds to — including automation you may add later.
 
-### The VPN trade-off (read before use)
+### Its own VPN session and listening port
 
-`slskd` runs with `network_mode: service:vpn` — the same posture as qBittorrent, so Soulseek traffic never leaves from the house IP.
+`slskd` runs with `network_mode: service:vpn-slskd`: a second PIA WireGuard session, on the same account and `PIA_LOC` list as `vpn`, used only by slskd. Soulseek traffic never leaves from the house IP, the same posture as qBittorrent.
 
-The cost is the **inbound listening port**. On Soulseek, uploads are connections that *other people* open to you, so a client without a reachable port is "firewalled": it can still search, and it can still download (the transfers it starts are outbound), but peers cannot connect to it. In practice that means longer queue positions on busy users, some users refusing firewalled clients outright, and **no uploading at all**.
+The second session exists for the **inbound listening port**. On Soulseek, uploads and many downloads are connections that *other people* open to you. A client without a reachable port is "firewalled": peers whose own port is closed can never reach it, some users refuse it, and its queue positions are worse. PIA forwards one port per session, and `vpn`'s port belongs to qBittorrent (`./scripts/port-sync.sh`), so slskd gets its own session and with it its own forwarded port.
 
-PIA forwards exactly one port per account, and `./scripts/port-sync.sh` already hands it to qBittorrent — two services cannot share it. So there are only three ways to get slskd a real listening port, none of them free:
-
-| Option | Cost |
-| --- | --- |
-| Leave it as shipped (firewalled behind PIA) | Slower queues, no sharing. Downloads still work |
-| A second VPN with its own port forwarding, exposing the port to slskd | A second PIA session or another provider; whether a PIA account can hold two forwards at once is **unverified** here — test before relying on it |
-| Publish `50300` on the host and port-forward it on the router | Peers (and anything watching the network) see the house IP — defeats the reason qBittorrent is behind the VPN. Not recommended |
-
-Sharing is therefore left **off** by default: while firewalled, a shared folder is one nobody can download from. If you ever give slskd a reachable port, share read-only and keep the scan cheap on the Pi:
+`./scripts/slskd-port-sync.sh` is `vpn-slskd`'s `PORT_SCRIPT` hook. Whenever PIA binds a port it writes it into `data/slskd/slskd.yml`:
 
 ```yaml
-    environment:
-      - SLSKD_SHARED_DIR=/music
-      - SLSKD_SHARE_CACHE_STORAGE_MODE=Disk  # memory is the default; the library is large
-      - SLSKD_SHARE_CACHE_WORKERS=2          # defaults to one per core
-    volumes:
-      - ${MUSIC_LIBRARY_DIR:-/data/music-unraid}:/music:ro
+# >>> vpn-slskd: listen port (written by media/scripts/slskd-port-sync.sh)
+soulseek:
+  listen_port: 41234
+# <<< vpn-slskd: listen port
 ```
+
+slskd's YAML overrides environment variables (`SLSKD_SLSK_LISTEN_PORT=50300` in compose is only the fallback), and slskd watches the file and tells the Soulseek server the new port without reconnecting. The hook touches nothing outside its block, so the slskd UI and Octo's `Octo: sharing` block keep working. It builds the new file next to `slskd.yml` and renames it into place, so a failed write leaves the old file intact. It refuses to write, and logs why, if the block's markers are unbalanced (a hand edit removed one) or a `soulseek:` section exists elsewhere in the file. On a fresh install the hook runs before slskd has created `slskd.yml`, so it waits for the file in the background for up to 15 minutes. Tests: `bash tests/slskd_port_sync_test.sh`.
+
+Check that it worked:
+
+```bash
+cat data/pia-slskd-shared/port.dat                 # port PIA forwarded to vpn-slskd
+grep -A2 '>>> vpn-slskd' data/slskd/slskd.yml      # port slskd was told to use
+docker compose logs vpn-slskd | grep slskd-port-sync
+docker exec vpn-slskd ss -ltn                       # slskd listening on that port
+```
+
+`PORT_FATAL=0` on `vpn-slskd`, unlike `vpn`: if PIA refuses the forward, slskd keeps running firewalled (search and download still work) instead of the session restart-looping. A dead tunnel still fails the health check, and deunhealth restarts it.
+
+**Never publish the Soulseek port on the host or forward it on the router.** slskd's traffic leaves from PIA's address, so a router forward would not even reach it. Making it work would mean taking slskd off the VPN, which exposes the house IP (ADR 0002).
+
+### Sharing
+
+slskd shares the Unraid music library, `MUSIC_LIBRARY_DIR` (default `/data/music-unraid`), mounted read-only at `/share`. That path is fixed because Octo's Soulseek → Sharing page writes `[Music]/share` into `slskd.yml`. Rescan from Octo or the slskd UI after the first start.
+
+The share cache is kept on disk (`SLSKD_SHARE_CACHE_STORAGE_MODE=Disk`) and scanned with two workers (`SLSKD_SHARE_CACHE_WORKERS=2`), because the Pi is short of memory. **slskd opens no ports, web UI included, until its startup scan finishes**: about 4.5 minutes for the current library (43 GB, ~2,500 files), longer as it grows. A `502` from `slskd.lexcode.dev` right after a restart is that scan, not a fault.
 
 ### Setup
 
 1. **Soulseek account.** Required before slskd can log in, and it is free — but there is **no web sign-up**: slsknet.org's registration path answers `403`, and slskd has no account-creation feature of its own. An account is created from inside a Soulseek client's login window. The reference client is [SoulseekQt](https://www.slsknet.org/news/) (download page → Windows/macOS builds); registering from its login dialog asks for a username, password and email. Already had a Soulseek account in any client? Reuse it — `SLSK_USERNAME` / `SLSK_PASSWORD` are just that login.
 2. **Environment.** In `.env`, set `SLSK_USERNAME` / `SLSK_PASSWORD` for the network account and `SLSKD_USERNAME` / `SLSKD_PASSWORD` for the web UI. Upstream's web default is `slskd` / `slskd`; do not leave it there. Empty `SLSK_*` values do not stop the container — it starts and simply never connects.
-3. **Host directory.** `mkdir -p data/slskd /data/downloads-unraid/soulseek`, both owned by `PUID`/`PGID`.
-4. **Start.** `docker compose up -d slskd` (it waits for the `vpn` health check).
+3. **Host directories.** `mkdir -p data/slskd data/pia-slskd data/pia-slskd-shared /data/downloads-unraid/soulseek`, all owned by `PUID`/`PGID`. `MUSIC_LIBRARY_DIR` (the share) must already be mounted.
+4. **Start.** `docker compose up -d vpn-slskd slskd`. slskd waits for the `vpn-slskd` health check, then scans the share before it opens any port: allow about 5 minutes before the UI answers.
 5. **Log in.** `https://slskd.lexcode.dev` or `http://<host>:5030`, with the `SLSKD_*` credentials.
+6. **Check the port and share.** Run the checks under *Its own VPN session and listening port*, then rescan from Octo's Soulseek → Sharing page.
+
+**Upgrading an install where slskd still ran inside `vpn`** (before ADR 0003). Port `5030` and the slskd Traefik label move from `vpn` to `vpn-slskd`, so `vpn` has to be recreated first to free the port. That briefly restarts qBittorrent, Prowlarr and FlareSolverr:
+
+```bash
+git pull
+mkdir -p data/pia-slskd data/pia-slskd-shared
+cp -p data/slskd/slskd.yml data/slskd/slskd.yml.bak       # the hook edits this file
+docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent
+docker compose up -d vpn-slskd slskd
+```
+
+Anything else that talks to slskd by `172.39.0.2:5030` must switch to `172.39.0.14:5030` (`VPN_SLSKD_IP`). The host port and `slskd.lexcode.dev` are unchanged.
 
 The order is not strict: with empty `SLSK_*` values the container still starts and simply stays offline, so an account can be obtained afterwards. `.env` is read at container creation, so after adding credentials re-create the service (`docker compose up -d --force-recreate slskd`) — a plain `restart` keeps the old environment. Log out of any desktop Soulseek client once slskd is connected; two sessions on one username is at best confusing.
 
@@ -467,9 +493,11 @@ Soulseek filenames are whatever the uploader typed into their own file manager, 
 
 **The container runs but slskd never connects.** Empty or wrong `SLSK_USERNAME` / `SLSK_PASSWORD` — those are the *network* account, not the web login. `docker compose logs slskd` names the rejected login; the UI's own connection indicator shows the same state.
 
-**Searches return nothing, or nothing downloads.** Firewalled clients see fewer peers, and some users reject them. Try a different uploader, and remember that a search for a track name only matches files whose names contain it.
+**Searches return nothing, or nothing downloads.** Try a different uploader, and remember that a search for a track name only matches files whose names contain it. If slskd or Octo reports that peers cannot connect, the forwarded port did not reach slskd: run the checks under *Its own VPN session and listening port*.
 
-**slskd unreachable after a VPN restart.** It shares the `vpn` namespace, so it is orphaned by a bare `docker compose up -d vpn`: `docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent slskd`.
+**Octo says the share has no files.** `/share` is empty inside `slskd`: check `docker exec slskd ls /share` and that `MUSIC_LIBRARY_DIR` is mounted on the host, then rescan.
+
+**slskd unreachable after a VPN restart.** It shares the `vpn-slskd` namespace, so it is orphaned by a bare `docker compose up -d vpn-slskd`: `docker compose up -d --force-recreate vpn-slskd slskd`.
 
 **Nothing shows up in the library after downloading.** The files are in `/data/downloads-unraid/soulseek` until you run `./beets/beet.sh import-soulseek`; check `./beets/beet.sh beet ls -a` and `data/beets/import.log` after accepting a match.
 
@@ -477,7 +505,7 @@ Soulseek filenames are whatever the uploader typed into their own file manager, 
 
 ### Wiring other tools to it
 
-slskd's API is reachable at `http://172.39.0.2:5030` from `servarrnetwork` (it shares the `vpn` namespace, so `http://slskd:5030` does not resolve), or through the published port (`http://<host>:5030`) — the latter is what a consumer running on another machine should use.
+slskd's API is reachable at `http://172.39.0.14:5030` from `servarrnetwork` (it shares the `vpn-slskd` namespace, so `http://slskd:5030` does not resolve), or through the published port (`http://<host>:5030`) — the latter is what a consumer running on another machine should use.
 
 To let another tool call it, add an API key. Two equivalent routes, because slskd has no field-per-setting form: **System → Options → Edit** edits the whole options document as YAML (that is what `SLSKD_REMOTE_CONFIGURATION=true` enables), or append the same block to `data/slskd/slskd.yml` on the host:
 

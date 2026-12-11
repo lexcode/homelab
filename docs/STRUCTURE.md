@@ -40,7 +40,7 @@ homelab/
 
 ```text
 media/
-├── compose.yml               # qBittorrent/VPN, Sonarr, Radarr, Lidarr, Chaptarr, Bazarr, Seerr, Prowlarr, FlareSolverr, slskd, SuggestArr, Beets, deunhealth
+├── compose.yml               # qBittorrent/VPN, slskd's own VPN (vpn-slskd), Sonarr, Radarr, Lidarr, Chaptarr, Bazarr, Seerr, Prowlarr, FlareSolverr, slskd, SuggestArr, Beets, deunhealth
 ├── .env.example
 ├── README.md                 # Ports, /data layout, optional NAS mounts, Chaptarr, Soulseek and Beets workflows
 ├── beets/                    # Beets image and config (committed)
@@ -50,6 +50,8 @@ media/
 └── data/                     # Per-app config (not committed); create dirs before first run — see media/README.md
     ├── pia/
     ├── pia-shared/
+    ├── pia-slskd/            # vpn-slskd's PIA state (slskd's own session)
+    ├── pia-slskd-shared/     # port.dat for slskd's forwarded port
     ├── qbittorrent/
     ├── sonarr/
     ├── radarr/

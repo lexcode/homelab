@@ -29,7 +29,7 @@ services:
       - /dev/net/tun:/dev/net/tun
     labels:
       - deunhealth.restart.on.unhealthy=true
-      # prowlarr, qbittorrent, flaresolverr and slskd run with network_mode: service:vpn, so they
+      # prowlarr, qbittorrent and flaresolverr run with network_mode: service:vpn, so they
       # share this container's network namespace and have no network attachment of their own — Traefik's
       # Docker provider can only route to the container that actually owns servarrnetwork,
       # which is this one. Each router explicitly declares its own service port.
@@ -44,17 +44,11 @@ services:
       - traefik.http.routers.qbittorrent.tls.certresolver=letsencrypt
       - traefik.http.routers.qbittorrent.service=qbittorrent
       - traefik.http.services.qbittorrent.loadbalancer.server.port=${WEBUI_PORT:-8080}
-      - traefik.http.routers.slskd.rule=Host(`slskd.lexcode.dev`)
-      - traefik.http.routers.slskd.entrypoints=websecure
-      - traefik.http.routers.slskd.tls.certresolver=letsencrypt
-      - traefik.http.routers.slskd.service=slskd
-      - traefik.http.services.slskd.loadbalancer.server.port=5030
     ports:
       - ${WEBUI_PORT:-8080}:${WEBUI_PORT:-8080} # qBittorrent WebUI
       - ${TORRENTING_PORT:-6881}:${TORRENTING_PORT:-6881}
       - 9696:9696 # prowlarr
       - 8191:8191 # flaresolverr
-      - 5030:5030 # slskd (Soulseek) web UI — LAN only
       - ${TORRENTING_PORT:-41066}:${TORRENTING_PORT:-41066}/tcp
       - ${TORRENTING_PORT:-41066}:${TORRENTING_PORT:-41066}/udp
     networks:
@@ -89,6 +83,72 @@ services:
       - ACTIVE_HEALTHCHECKS=1 # image's built-in healthcheck otherwise only does passive checks
       - PORT_FATAL=1 # treat port-forwarding failures (the curl timeout loop) as fatal
       - EXIT_ON_FATAL=1 # exit on fatal error so `restart: unless-stopped` + deunhealth can recover it
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv6.conf.default.disable_ipv6=1
+      - net.ipv6.conf.all.disable_ipv6=1
+      - net.ipv6.conf.lo.disable_ipv6=1
+    restart: unless-stopped
+    healthcheck:
+      test: ping -c 1 www.google.com || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Second PIA WireGuard session, only for slskd. PIA forwards one port per session, and the
+  # `vpn` session's port belongs to qBittorrent (port-sync.sh), so slskd gets its own session and
+  # with it its own forwarded port: Soulseek peers can then connect in, while its traffic still
+  # never leaves from the house IP. Same image and options as `vpn`, with separate state dirs so
+  # the two sessions' tokens and persisted ports never mix.
+  vpn-slskd:
+    image: thrnz/docker-wireguard-pia
+    container_name: vpn-slskd
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    labels:
+      - deunhealth.restart.on.unhealthy=true
+      # slskd has no network attachment of its own (network_mode: service:vpn-slskd), so its
+      # Traefik router lives here, on the container that owns the servarrnetwork address.
+      - traefik.enable=true
+      - traefik.http.routers.slskd.rule=Host(`slskd.lexcode.dev`)
+      - traefik.http.routers.slskd.entrypoints=websecure
+      - traefik.http.routers.slskd.tls.certresolver=letsencrypt
+      - traefik.http.routers.slskd.service=slskd
+      - traefik.http.services.slskd.loadbalancer.server.port=5030
+    ports:
+      - 5030:5030 # slskd web UI — LAN only. The Soulseek port is forwarded by PIA, not published here
+    networks:
+      servarrnetwork:
+        ipv4_address: ${VPN_SLSKD_IP:-172.39.0.14}
+    volumes:
+      - ./data/pia-slskd:/pia
+      - ./data/pia-slskd-shared:/pia-shared
+      # PORT_SCRIPT hook: writes the forwarded port into slskd.yml as soulseek.listen_port.
+      - ./scripts/slskd-port-sync.sh:/slskd-port-sync.sh:ro
+      - ./data/slskd:/slskd
+    env_file:
+      - ${SERVICE_ENV_FILE:-.env}
+    environment:
+      - LOC=${PIA_LOC:-ireland,nl_amsterdam,swiss}
+      - USER=${OPENVPN_USER}
+      - PASS=${OPENVPN_PASSWORD}
+      - LOCAL_NETWORK=${LOCAL_NETWORK}
+      - PORT_FORWARDING=1
+      - PORT_PERSIST=1
+      - PORT_SCRIPT=/slskd-port-sync.sh
+      - MTU=1280
+      - TZ=${TZ}
+      - ACTIVE_HEALTHCHECKS=1
+      # Unlike `vpn`, a failed port forward is not fatal here: slskd then runs firewalled (search
+      # and download still work) instead of the whole session restart-looping and taking
+      # Soulseek down with it. A dead tunnel still fails the health check and deunhealth restarts it.
+      - PORT_FATAL=0
+      - EXIT_ON_FATAL=1
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
       - net.ipv6.conf.default.disable_ipv6=1
@@ -523,13 +583,12 @@ services:
   # (browser UI + REST API), which is why it is used here instead of a GUI client in a
   # container. See "Soulseek" in media/README.md.
   #
-  # It shares the VPN namespace for the same reason qBittorrent does: this is another
-  # file-sharing network and its traffic must not leave from the house IP. That costs the
-  # inbound listening port — PIA forwards exactly one port per account, and the port-sync
-  # hook in ./scripts/port-sync.sh already gives it to qBittorrent — so slskd runs as a
-  # "firewalled" client: it can search and it can download (transfers it starts are
-  # outbound), but peers cannot connect to it, which costs queue position and rules out
-  # uploading. Upstream documents port forwarding as the way to "connect to everyone".
+  # It runs inside its own PIA session (`vpn-slskd`) for the same reason qBittorrent runs
+  # inside `vpn`: this is another file-sharing network and its traffic must not leave from
+  # the house IP. PIA forwards one port per session and `vpn`'s belongs to qBittorrent, so
+  # the second session exists to give slskd a reachable Soulseek port of its own;
+  # ./scripts/slskd-port-sync.sh writes that port into slskd.yml. Never publish the Soulseek
+  # port on the host or the router: that would expose the house IP.
   #
   # Downloads land in /downloads (Unraid Media/Downloads/soulseek) and deliberately NOT in
   # the Beets inbox: /music-inbox is imported hourly with --group-albums by
@@ -554,9 +613,13 @@ services:
       # to ./data/slskd/slskd.yml rather than needing a compose change.
       - SLSKD_REMOTE_CONFIGURATION=true
       - SLSKD_DOWNLOADS_DIR=/downloads
-      # Soulseek itself listens here. Left at the default and deliberately NOT published
-      # on the vpn container: see the firewalled note above.
+      # Fallback only: the YAML block written by slskd-port-sync.sh overrides it with the port
+      # PIA actually forwarded to vpn-slskd. Never published on the host.
       - SLSKD_SLSK_LISTEN_PORT=50300
+      # Share cache for the library at /share: kept on disk (memory is the default and
+      # the Pi is short of it) and scanned with two workers instead of one per core.
+      - SLSKD_SHARE_CACHE_STORAGE_MODE=Disk
+      - SLSKD_SHARE_CACHE_WORKERS=2
     volumes:
       # slskd.yml plus the SQLite databases behind searches and transfers. Must stay on
       # local disk: upstream lists copy-on-write filesystems and SMB/NFS app directories
@@ -566,11 +629,15 @@ services:
       # sees it under /data/downloads-unraid — identical container paths are what keep
       # imports working without remote path mappings.
       - /data/downloads-unraid/soulseek:/downloads:rslave
+      # The shared library. Octo's Sharing page writes `[Music]/share` into slskd.yml, so this
+      # path is fixed; it is the Unraid Music share, the same files Octo serves. Read-only:
+      # Soulseek peers download from it, nothing in slskd may change it.
+      - ${MUSIC_LIBRARY_DIR:-/data/music-unraid}:/share:ro,rslave
     depends_on:
-      vpn:
+      vpn-slskd:
         condition: service_healthy
         restart: true
-    network_mode: service:vpn
+    network_mode: service:vpn-slskd
 
   flaresolverr:
     image: ghcr.io/flaresolverr/flaresolverr:latest

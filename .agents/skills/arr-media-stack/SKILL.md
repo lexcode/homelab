@@ -27,7 +27,7 @@ Run Compose commands from `media/`: `cd media && docker compose <cmd>`. The stac
 | Prowlarr | `prowlarr` | 9696 | `http://172.39.0.2:9696` | `/api/v1` |
 | qBittorrent | `qbittorrent` | 8080 | `http://172.39.0.2:8080` | `/api/v2` |
 | FlareSolverr | `flaresolverr` | 8191 | `http://172.39.0.2:8191` (loopback from Prowlarr) | `POST /v1` |
-| slskd | `slskd` | 5030 | `http://172.39.0.2:5030` | `/api/v0` |
+| slskd | `slskd` | 5030 | `http://172.39.0.14:5030` | `/api/v0` |
 | Bazarr | `bazarr` | 6767 | `http://bazarr:6767` | `/api` (no version) |
 | Seerr | `seerr` | 5055 | `http://seerr:5055` | `/api/v1` |
 | Maintainerr | `maintainerr` | 6246 | `http://maintainerr:6246` | none stable |
@@ -36,7 +36,7 @@ Run Compose commands from `media/`: `cd media && docker compose <cmd>`. The stac
 
 Lidarr is the trap: it never moved to v3, so `/api/v3/...` returns `404` while everything else answers. A version mismatch looks like a missing endpoint, not an auth error. Chaptarr is the same — it inherits Readarr's v1 API, and its entity is `book`/`author` rather than `book`/`series`.
 
-`prowlarr`, `qbittorrent`, `flaresolverr` and `slskd` carry `network_mode: service:vpn` — they share the VPN container's namespace, have no address of their own, and are unreachable by container name. `172.39.0.2` is `VPN_IP`; from inside that namespace `127.0.0.1` is the same machine. Container-name DNS (`http://flaresolverr:8191`) resolves to nothing.
+`prowlarr`, `qbittorrent` and `flaresolverr` carry `network_mode: service:vpn`, and `slskd` carries `network_mode: service:vpn-slskd` (its own PIA session). They share that container's namespace, have no address of their own, and are unreachable by container name. `172.39.0.2` is `VPN_IP`, `172.39.0.14` is `VPN_SLSKD_IP`; from inside that namespace `127.0.0.1` is the same machine. Container-name DNS (`http://flaresolverr:8191`) resolves to nothing.
 
 Their Traefik labels live on the `vpn` container for the same reason, each router declaring its own port.
 
@@ -80,7 +80,8 @@ Work down and stop at the first rung that fails — everything below inherits th
 | `404` on every endpoint of one app | wrong API version — Lidarr is `/api/v1`, not `/api/v3` |
 | Traefik 502/503 on `prowlarr.` / `qbittorrent.` | the label-owning `vpn` container is down or unhealthy |
 | Prowlarr, FlareSolverr, qBittorrent or slskd unreachable after any VPN restart | recreating `vpn` orphans the containers sharing its namespace: `docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent slskd` |
-| slskd searches work but queues are long, nothing ever uploads, peers report it as firewalled | expected: PIA's single forwarded port belongs to qBittorrent, so slskd has no inbound listen port (`50300`) by design. Not a fault; the options are in `media/README.md` → *Soulseek* |
+| slskd (or Octo) reports peers cannot connect / port closed | slskd's listen port must equal `vpn-slskd`'s forwarded port. Compare `media/data/pia-slskd-shared/port.dat` with the `>>> vpn-slskd` block in `media/data/slskd/slskd.yml`, and `docker compose logs vpn-slskd \| grep slskd-port-sync`. slskd opens no ports until its startup share scan finishes |
+| Octo: "slskd shares /share but found no files there" | `/share` is `MUSIC_LIBRARY_DIR` mounted read-only; check `docker exec slskd ls /share`, then rescan |
 | slskd logs in to Soulseek and then exits, or the UI refuses the login | `SLSK_USERNAME`/`SLSK_PASSWORD` are the **network** account from slsknet.org; `SLSKD_*` is only the web UI. They are not interchangeable |
 | Soulseek singles never reach the library | they land in `/data/downloads-unraid/soulseek` and are filed by `./beets/beet.sh import-soulseek`; the hourly `import-auto` timer deliberately never touches that root |
 | VPN restart loop, `curl: (28) Connection timed out` during `addKey` | a PIA region is unreachable. `PIA_LOC` is a fallback list; `PORT_FATAL=1` + `EXIT_ON_FATAL=1` + `deunhealth` turn one dead region into a restart loop by design |
@@ -134,7 +135,7 @@ Workflow and the Audiobookshelf side: `media/README.md` → *Chaptarr*.
 
 The path for **one song** Lidarr cannot get: Lidarr matches whole releases, Soulseek shares individual files. Downloads land in `/data/downloads-unraid/soulseek` and enter the library only through `./beets/beet.sh import-soulseek` (`--singletons`, reviewed, `Artist/Singles/Title`). `media/data/slskd/slskd.yml` holds the options edited in the UI; its SQLite state must stay on local disk, never on a share.
 
-It is a **firewalled** client on purpose (VPN privacy over inbound reachability), so "no uploads, slow queues" is the design, not a bug. Do not publish `50300` or add a router forward to "fix" it — that exposes the house IP, which the stack's VPN posture exists to prevent.
+It runs in its own PIA session, `vpn-slskd`, whose forwarded port `media/scripts/slskd-port-sync.sh` writes into `slskd.yml` (ADR 0003). It shares the music library read-only at `/share`. Never publish the Soulseek port or add a router forward: slskd's traffic leaves from PIA's address, so it would not work, and taking slskd off the VPN would expose the house IP. Recreating `vpn-slskd` orphans slskd: `docker compose up -d --force-recreate vpn-slskd slskd`.
 
 ## Beets
 
