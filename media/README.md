@@ -429,7 +429,7 @@ soulseek:
 # <<< vpn-slskd: listen port
 ```
 
-slskd's YAML overrides environment variables (`SLSKD_SLSK_LISTEN_PORT=50300` in compose is only the fallback), and slskd watches the file and tells the Soulseek server the new port without reconnecting. The hook touches nothing outside its block, so the slskd UI and Octo's `Octo: sharing` block keep working. If someone adds a `soulseek:` section by hand elsewhere in the file, the hook refuses to write a second one and logs what to set instead.
+slskd's YAML overrides environment variables (`SLSKD_SLSK_LISTEN_PORT=50300` in compose is only the fallback), and slskd watches the file and tells the Soulseek server the new port without reconnecting. The hook touches nothing outside its block, so the slskd UI and Octo's `Octo: sharing` block keep working. It builds the new file next to `slskd.yml` and renames it into place, so a failed write leaves the old file intact. It refuses to write, and logs why, if the block's markers are unbalanced (a hand edit removed one) or a `soulseek:` section exists elsewhere in the file. On a fresh install the hook runs before slskd has created `slskd.yml`, so it waits for the file in the background for up to 15 minutes. Tests: `bash tests/slskd_port_sync_test.sh`.
 
 Check that it worked:
 
