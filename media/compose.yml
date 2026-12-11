@@ -616,7 +616,7 @@ services:
       # Fallback only: the YAML block written by slskd-port-sync.sh overrides it with the port
       # PIA actually forwarded to vpn-slskd. Never published on the host.
       - SLSKD_SLSK_LISTEN_PORT=50300
-      # Share cache for the ~3 TB library at /share: kept on disk (memory is the default and
+      # Share cache for the library at /share: kept on disk (memory is the default and
       # the Pi is short of it) and scanned with two workers instead of one per core.
       - SLSKD_SHARE_CACHE_STORAGE_MODE=Disk
       - SLSKD_SHARE_CACHE_WORKERS=2

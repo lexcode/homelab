@@ -285,7 +285,7 @@ elsewhere in the stack — film/TV trackers carry no books.
 
 Header `X-API-Key`. Keys are added under `web.authentication.api_keys` in
 `media/data/slskd/slskd.yml` (or the same document via System → Options → Edit); `role:
-readwrite` covers everything below. Reaches the `vpn` namespace at `http://172.39.0.2:5030`,
+readwrite` covers everything below. Reaches the `vpn-slskd` namespace at `http://172.39.0.14:5030`,
 or `http://<host>:5030` off-host; `http://slskd:5030` does not resolve.
 
 Verified live against this stack (2026-11): `application`, `searches`, `transfers/downloads`
@@ -294,7 +294,7 @@ role. Response field names are verified only where noted — confirm with a `GET
 scripting anything destructive.
 
 ```bash
-SLS=http://172.39.0.2:5030
+SLS=http://172.39.0.14:5030
 SLSKEY=<key from data/slskd/slskd.yml>
 
 # readiness in one call: version plus the Soulseek login state. This is what a consumer

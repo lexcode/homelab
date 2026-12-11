@@ -448,7 +448,7 @@ docker exec vpn-slskd ss -ltn                       # slskd listening on that po
 
 slskd shares the Unraid music library, `MUSIC_LIBRARY_DIR` (default `/data/music-unraid`), mounted read-only at `/share`. That path is fixed because Octo's Soulseek → Sharing page writes `[Music]/share` into `slskd.yml`. Rescan from Octo or the slskd UI after the first start.
 
-The share cache is kept on disk (`SLSKD_SHARE_CACHE_STORAGE_MODE=Disk`) and scanned with two workers (`SLSKD_SHARE_CACHE_WORKERS=2`), because the library is about 3 TB and the Pi is short of memory. The first scan reads the whole library over CIFS and takes a while.
+The share cache is kept on disk (`SLSKD_SHARE_CACHE_STORAGE_MODE=Disk`) and scanned with two workers (`SLSKD_SHARE_CACHE_WORKERS=2`), because the Pi is short of memory. **slskd opens no ports, web UI included, until its startup scan finishes**: about 4.5 minutes for the current library (43 GB, ~2,500 files), longer as it grows. A `502` from `slskd.lexcode.dev` right after a restart is that scan, not a fault.
 
 ### Setup
 
