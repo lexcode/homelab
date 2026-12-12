@@ -22,11 +22,15 @@ if [[ ${1-} == --profile ]]; then
 fi
 
 case "$1 $2" in
-  "config --services")
-    printf 'healthy\nplain\n'
+  "config --format")
+    printf '{"services":{"healthy":{"restart":"unless-stopped"},"plain":{"restart":"unless-stopped"}'
     if [[ $profile == optional ]]; then
-      printf 'optional\n'
+      printf ',"optional":{"restart":"unless-stopped"}'
     fi
+    if [[ ${STATUS_SCENARIO:-healthy} == oneshot_* ]]; then
+      printf ',"certs":{"restart":"no"}'
+    fi
+    printf '}}\n'
     ;;
   "ps --all")
     case "${STATUS_SCENARIO:-healthy}" in
@@ -66,6 +70,15 @@ case "$1 $2" in
         ;;
       multi_exited)
         printf '%s\n' '[{"Service":"healthy","State":"running","Health":"healthy"},{"Service":"healthy","State":"exited","Health":""},{"Service":"plain","State":"running","Health":""}]'
+        ;;
+      oneshot_ok)
+        printf '%s\n' '[{"Service":"healthy","State":"running","Health":"healthy","ExitCode":0},{"Service":"plain","State":"running","Health":"","ExitCode":0},{"Service":"certs","State":"exited","Health":"","ExitCode":0}]'
+        ;;
+      oneshot_failed)
+        printf '%s\n' '[{"Service":"healthy","State":"running","Health":"healthy","ExitCode":0},{"Service":"plain","State":"running","Health":"","ExitCode":0},{"Service":"certs","State":"exited","Health":"","ExitCode":1}]'
+        ;;
+      exited_zero)
+        printf '%s\n' '[{"Service":"healthy","State":"exited","Health":"","ExitCode":0},{"Service":"plain","State":"running","Health":"","ExitCode":0}]'
         ;;
     esac
     ;;
@@ -177,8 +190,9 @@ assert_contains 'FAIL analytics healthy exited'
 run_status healthy --all
 assert_status 0
 stack_count=$(printf '%s\n' "$output" | awk '$3 == "healthy" { print $2 }' | sort -u | wc -l)
-if [[ $stack_count -ne 16 ]]; then
-  printf 'not ok - expected 16 stacks from --all, got %s: %s\n' "$stack_count" "$output"
+expected_stacks=$(bash "$repo_root/scripts/validate.sh" --list | wc -l)
+if [[ $stack_count -ne $expected_stacks ]]; then
+  printf 'not ok - expected %s stacks from --all, got %s: %s\n' "$expected_stacks" "$stack_count" "$output"
   failures=$((failures + 1))
 fi
 
@@ -193,6 +207,18 @@ assert_contains 'Unknown stack: ../homelab-plan011/analytics'
 run_status healthy
 assert_status 2
 assert_contains 'Usage:'
+
+run_status oneshot_ok analytics
+assert_status 0
+assert_contains 'PASS analytics certs completed'
+
+run_status oneshot_failed analytics
+assert_status 1
+assert_contains 'FAIL analytics certs exited'
+
+run_status exited_zero analytics
+assert_status 1
+assert_contains 'FAIL analytics healthy exited'
 
 if [[ $failures -ne 0 ]]; then
   printf '%s test assertion(s) failed\n' "$failures" >&2

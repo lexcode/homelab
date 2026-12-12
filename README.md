@@ -97,6 +97,8 @@ Use the read-only status command to compare the services selected by the
 rendered Compose configuration with the containers Docker reports. It exits
 non-zero when an expected service is missing, exited, restarting, or unhealthy.
 Services without a healthcheck are reported as `no-healthcheck`.
+One-shot services (`restart: "no"`) that exited with code 0 are
+reported as `completed` and pass; a non-zero exit still fails.
 
 ```bash
 bash scripts/status.sh analytics
