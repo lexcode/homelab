@@ -59,6 +59,17 @@ http:
         certResolver: letsencrypt
       service: kima
 
+    # Octo Subsonic proxy — Unraid host (octo/ stack in this repo, deployed on
+    # Unraid). LAN only: resolves through the *.lexcode.dev LAN wildcard and is
+    # deliberately absent from the Cloudflare Tunnel ingress.
+    octo:
+      rule: "Host(`octo.lexcode.dev`)"
+      entrypoints:
+        - websecure
+      tls:
+        certResolver: letsencrypt
+      service: octo
+
     router-ui:
       rule: "Host(`ui.lexcode.dev`)"
       entrypoints:
@@ -103,6 +114,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://192.168.0.149:3030"
+
+    octo:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.0.149:5274"
 
     # Self-signed backend certs (router admin UI, NAS) — Traefik must skip verification
     # to reach them, same trust model NPM used by default.
