@@ -196,8 +196,20 @@ with `PAPERLESS_DB_BACKUP_KEEP_DAYS`, `PAPERLESS_DB_BACKUP_KEEP_WEEKS` and
 
 Dumps go to `data/db_dumps` by default, which is on the Pi's SD card, the same
 disk as the database. To survive a disk failure, set `PAPERLESS_DB_BACKUP_DIR`
-to a directory on backed-up storage (for example under the `/data` mount), or
-copy `data/db_dumps` off-device.
+to a directory on backed-up storage, or copy `data/db_dumps` off-device. On the
+Pi the intended target is the Unraid `Backups` share, mounted at `/data/backups`
+(see the CIFS note in [media/README.md](../media/README.md)):
+
+```bash
+mkdir -p /data/backups/documents
+# documents/.env
+PAPERLESS_DB_BACKUP_DIR=/data/backups/documents
+```
+
+Check `mountpoint -q /data/backups` first: if the CIFS mount is down, the path
+is still a valid empty directory on the SD card. The backup container runs as
+root, which can write to the CIFS mount; the `uid=1000` mount option does not
+block it.
 
 The dump holds the database only: titles, tags, correspondents, custom fields
 and OCR text. The document files themselves live under
