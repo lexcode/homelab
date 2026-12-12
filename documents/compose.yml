@@ -55,6 +55,36 @@ services:
       POSTGRES_DB: ${PAPERLESS_DB_NAME}
     volumes:
       - ./data/postgresql-paperless-ngx:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+  # Daily compressed pg_dump of the paperless-ngx database, same image and
+  # retention scheme as teslamate/. Only the variables it needs are passed.
+  postgresql-paperless-ngx-backup:
+    image: prodrigestivill/postgres-backup-local:latest
+    container_name: postgresql-paperless-ngx-backup
+    restart: unless-stopped
+    environment:
+      POSTGRES_HOST: postgresql-paperless-ngx
+      POSTGRES_DB: ${PAPERLESS_DB_NAME}
+      POSTGRES_USER: ${PAPERLESS_DB_USERNAME}
+      POSTGRES_PASSWORD: ${PAPERLESS_DB_PASSWORD}
+      SCHEDULE: "@daily"
+      BACKUP_DIR: /db_dumps
+      BACKUP_KEEP_DAYS: ${PAPERLESS_DB_BACKUP_KEEP_DAYS:-7}
+      BACKUP_KEEP_WEEKS: ${PAPERLESS_DB_BACKUP_KEEP_WEEKS:-4}
+      BACKUP_KEEP_MONTHS: ${PAPERLESS_DB_BACKUP_KEEP_MONTHS:-6}
+    volumes:
+      - ${PAPERLESS_DB_BACKUP_DIR:-./data/db_dumps}:/db_dumps
+    depends_on:
+      postgresql-paperless-ngx:
+        condition: service_healthy
+    networks:
+      - documentsnetwork
 
   # paperless-ai service
   paperless-ai:
