@@ -162,7 +162,7 @@ For shell changes:
 
 For repository changes:
 
-- Run relevant tests.
+- Run the full check suite: `bash scripts/test.sh` (CI runs the same command).
 - Run `git diff --check`.
 - Review the complete diff.
 - Report any checks that could not be performed and why.
