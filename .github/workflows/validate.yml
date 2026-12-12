@@ -1,0 +1,29 @@
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show tool versions
+        run: |
+          docker compose version
+          jq --version
+          shellcheck --version
+          printf '/bin/sh is %s\n' "$(readlink -f /bin/sh)"
+
+      - name: Run repository checks
+        env:
+          REQUIRE_SHELLCHECK: "1"
+        run: bash scripts/test.sh
