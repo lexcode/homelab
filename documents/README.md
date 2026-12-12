@@ -25,6 +25,7 @@ The Raspberry Pi 5 is not powerful enough for LLM inference. Ollama runs on the 
 | `paperless-ai`             | `3001` | Automatic AI document analysis and tagging                     |
 | `paperless-gpt`            | `8811` | Manual-review AI tagging, OCR, title generation                |
 | `postgresql-paperless-ngx` | —      | PostgreSQL database for paperless-ngx (internal only)          |
+| `postgresql-paperless-ngx-backup` | — | Daily compressed pg_dump of the paperless-ngx database    |
 | `broker`                   | —      | Redis message queue (required by paperless-ngx, internal only) |
 
 ## Models (Ollama)
@@ -68,6 +69,7 @@ If you're using bind mounts (like this stack does), create the directories up fr
 mkdir -p \
   data/paperless-ngx/{data,export,consume,redis} \
   data/postgresql-paperless-ngx \
+  data/db_dumps \
   data/paperless-ai \
   data/paperless-gpt/{hocr,pdf}
 
@@ -184,6 +186,45 @@ Verify from the Pi:
 curl -sS http://<desktop-ip>:11434/api/version
 ```
 
+## Backups and recovery
+
+`postgresql-paperless-ngx-backup` writes a compressed `pg_dump` of the
+paperless-ngx database once a day (`@daily`), after the database reports
+healthy. It keeps 7 daily, 4 weekly and 6 monthly dumps by default; change that
+with `PAPERLESS_DB_BACKUP_KEEP_DAYS`, `PAPERLESS_DB_BACKUP_KEEP_WEEKS` and
+`PAPERLESS_DB_BACKUP_KEEP_MONTHS` in `.env`.
+
+Dumps go to `data/db_dumps` by default, which is on the Pi's SD card, the same
+disk as the database. To survive a disk failure, set `PAPERLESS_DB_BACKUP_DIR`
+to a directory on backed-up storage (for example under the `/data` mount), or
+copy `data/db_dumps` off-device.
+
+The dump holds the database only: titles, tags, correspondents, custom fields
+and OCR text. The document files themselves live under
+`/data/documents/paperless/paperless-ngx/media` and are not in the dump. A
+full restore needs both.
+
+To restore a dump, stop the containers that use the database while keeping
+PostgreSQL running, inspect the chosen compressed dump, and pipe it into `psql`:
+
+```bash
+docker compose stop paperless-ngx paperless-ai paperless-gpt postgresql-paperless-ngx-backup
+gunzip -c data/db_dumps/daily/CHOSEN_DUMP.sql.gz |
+  docker compose exec -T postgresql-paperless-ngx sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+docker compose up -d
+```
+
+Restore into an empty database unless the dump's contents explicitly support a
+different procedure. Preserve `data/postgresql-paperless-ngx` before recovery so
+the previous state remains available for rollback.
+
+If the backup container logs a permission error writing `/db_dumps`, make the
+directory writable by UID 999:
+
+```bash
+sudo chown -R 999:999 data/db_dumps
+```
+
 ## Data layout
 
 Storage is split between the Pi's local SD card (small, fast-access) and a remote mount at `/data` (large, backed-up).
@@ -203,6 +244,7 @@ documents/
     │   ├── consume/      # drop files here to auto-import
     │   └── redis/        # broker persistence (transient)
     ├── postgresql-paperless-ngx/  # postgres data (chown 999:999)
+    ├── db_dumps/                  # daily pg_dump files (unless PAPERLESS_DB_BACKUP_DIR is set)
     ├── paperless-ai/              # paperless-ai state
     └── paperless-gpt/
         ├── hocr/         # hOCR output (if enabled, transient)
