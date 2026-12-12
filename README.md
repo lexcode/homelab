@@ -91,12 +91,20 @@ bash scripts/validate.sh
 
 Use `bash scripts/validate.sh --list` to show the discovered stack directories.
 
+To run every check — shell syntax, ShellCheck (when installed), the tests in `tests/`, and the validation gate above — use the single test entrypoint. GitHub Actions runs the same command on every pull request and push to `main`.
+
+```bash
+bash scripts/test.sh
+```
+
 ## Check stack status
 
 Use the read-only status command to compare the services selected by the
 rendered Compose configuration with the containers Docker reports. It exits
 non-zero when an expected service is missing, exited, restarting, or unhealthy.
 Services without a healthcheck are reported as `no-healthcheck`.
+One-shot services (`restart: "no"`) that exited with code 0 are
+reported as `completed` and pass; a non-zero exit still fails.
 
 ```bash
 bash scripts/status.sh analytics

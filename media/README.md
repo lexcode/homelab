@@ -669,6 +669,12 @@ sudo mount -a
 
 `x-systemd.automount` triggers mounts on access and integrates cleanly with systemd.
 
+**Unraid `Backups` share.** The Pi also mounts a dedicated Unraid share for service backups (for example `documents/` database dumps). It must have SMB export set to `Yes` in Unraid (Shares → Backups → SMB Security Settings), otherwise the mount fails with `mount error(2): No such file or directory`:
+
+```fstab
+//192.168.0.149/Backups /data/backups cifs x-systemd.automount,uid=1000,gid=1000,credentials=/home/youruser/.smbcredentials-unraid,iocharset=utf8,noserverino,_netdev 0 0
+```
+
 ### 5. Make the mounts visible to containers after boot
 
 An automount is only a placeholder until something touches it, so at boot Docker can start the containers before the real CIFS mounts exist. With Docker's default `rprivate` bind propagation, a container keeps the mount table it was created with: shares that mount afterwards never appear inside it, and Radarr/Sonarr/Lidarr show empty libraries until restarted. `_netdev` and other `fstab` options do not change this — they govern the host mount, not what a running container sees.
