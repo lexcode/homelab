@@ -27,6 +27,30 @@ update the corresponding status row when done.
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) |
 REJECTED (with one-line rationale)
 
+## 2026-12-12 run (planned at `7a76f5c`)
+
+Second improve run. Scope chosen by the operator: the six findings below plus a
+design spike. All six plans are written and filed as issues #80–#85; see
+`plans/HANDOFF.md` for the run's history.
+
+| Plan | Title | Priority | Effort | Depends on | Issue | Status |
+|------|-------|----------|--------|------------|-------|--------|
+| 015 | Make `status.sh` pass completed one-shot services and fix the red status test | P1 | S | - | [#80](https://github.com/lexcode/homelab/issues/80) | DONE ([#86](https://github.com/lexcode/homelab/pull/86)) |
+| 016 | Order every systemd unit after the stacks whose networks it imports, and test it | P1 | S | - | [#81](https://github.com/lexcode/homelab/issues/81) | IN PROGRESS ([#87](https://github.com/lexcode/homelab/pull/87) open) |
+| 017 | Back up the paperless-ngx PostgreSQL database daily | P1 | S | - | [#82](https://github.com/lexcode/homelab/issues/82) | DONE ([#88](https://github.com/lexcode/homelab/pull/88)) |
+| 018 | Pass documented settings into their containers and remove the dead NPM tile | P1 | S | - | [#83](https://github.com/lexcode/homelab/issues/83) | IN PROGRESS ([#89](https://github.com/lexcode/homelab/pull/89) open) |
+| 019 | Add one test entrypoint and run it in GitHub Actions | P1 | S | 015 | [#85](https://github.com/lexcode/homelab/issues/85) | DONE (shipped in [#86](https://github.com/lexcode/homelab/pull/86), stacked with 015) |
+| 020 | Design a per-host stack inventory (spike → proposed ADR 0004) | P2 | M | - | [#84](https://github.com/lexcode/homelab/issues/84) | TODO (human) |
+
+Dependency notes for this run:
+
+- 019 must land after 015, otherwise CI starts red (`tests/status_test.sh`
+  fails on `7a76f5c`).
+- 015 deliberately leaves `status.sh --all` host scope alone (kima/octo run on
+  Unraid); 020 designs that.
+- 016, 017, 018 are independent of each other.
+- Off-device backups are already tracked in issue #69; 017 only creates dumps.
+
 ## Dependency notes
 
 - Plan 005 comes first because it gives every later Compose change a common,
@@ -39,4 +63,12 @@ REJECTED (with one-line rationale)
 
 ## Findings considered and rejected
 
-- None recorded in this planning run.
+- 2026-07-10 run: none recorded.
+- 2026-12-12: `/home/lexcode/git/homelab` in systemd units — matches the deploy
+  host clone; not drift.
+- 2026-12-12: README "Secrets and git" path list vs `.gitignore` — consistent
+  ("and similar paths" covers the rest).
+- 2026-12-12: hardcoded host paths/IPs in compose — consistent with repo
+  convention; low value to parameterise.
+- 2026-12-12: `validate.sh` skips profiled services — they pass with
+  `--profile '*'` today; fold into plan 019's runner if desired.
