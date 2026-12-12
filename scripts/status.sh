@@ -95,12 +95,18 @@ status=0
 for stack in "${stacks[@]}"; do
   stack_dir=$repo_root/$stack
 
-  if ! expected_output=$(cd "$stack_dir" && docker compose "${profile_args[@]}" config --services 2>/dev/null); then
+  if ! config_json=$(cd "$stack_dir" && docker compose "${profile_args[@]}" config --format json 2>/dev/null) ||
+    ! expected_output=$(jq -r '.services // {} | keys[]' <<<"$config_json" 2>/dev/null); then
     printf 'FAIL %s compose-config-error\n' "$stack"
     status=1
     continue
   fi
   mapfile -t expected_services <<<"$expected_output"
+  oneshot_services=()
+  oneshot_output=$(jq -r '.services // {} | to_entries[] | select(.value.restart == "no") | .key' <<<"$config_json")
+  if [[ -n $oneshot_output ]]; then
+    mapfile -t oneshot_services <<<"$oneshot_output"
+  fi
 
   if ! ps_output=$(cd "$stack_dir" && docker compose "${profile_args[@]}" ps --all --format json 2>/dev/null); then
     printf 'FAIL %s compose-status-error\n' "$stack"
@@ -146,7 +152,7 @@ for stack in "${stacks[@]}"; do
     if ! instance_output=$(jq -r --arg service "$service" '
         .[]
         | select(.Service == $service)
-        | [(.State // "unknown" | ascii_downcase), (.Health // "" | ascii_downcase)]
+        | [(.State // "unknown" | ascii_downcase), (.ExitCode // "none" | tostring), (.Health // "" | ascii_downcase)]
         | @tsv
       ' <<<"$ps_json"); then
       printf 'FAIL %s invalid-status-json\n' "$stack"
@@ -164,10 +170,24 @@ for stack in "${stacks[@]}"; do
       continue
     fi
 
+    is_oneshot=0
+    for oneshot_service in "${oneshot_services[@]}"; do
+      if [[ $oneshot_service == "$service" ]]; then
+        is_oneshot=1
+        break
+      fi
+    done
+
     service_state=running
     service_health=no-healthcheck
     for instance in "${instances[@]}"; do
-      IFS=$'\t' read -r instance_state instance_health <<<"$instance"
+      # Health is last: it may be empty, and tab is a whitespace IFS character,
+      # so an empty field anywhere else would shift the columns.
+      IFS=$'\t' read -r instance_state instance_exit instance_health <<<"$instance"
+      if [[ $is_oneshot -eq 1 && $instance_state == exited && $instance_exit == 0 ]]; then
+        service_state=completed
+        continue
+      fi
       if [[ $instance_state != running ]]; then
         service_state=$instance_state
         service_health=
@@ -180,7 +200,9 @@ for stack in "${stacks[@]}"; do
       fi
     done
 
-    if [[ $service_state != running ]]; then
+    if [[ $service_state == completed ]]; then
+      printf 'PASS %s %s completed\n' "$stack" "$service"
+    elif [[ $service_state != running ]]; then
       printf 'FAIL %s %s %s\n' "$stack" "$service" "$service_state"
       status=1
     elif [[ $service_health == unhealthy ]]; then
