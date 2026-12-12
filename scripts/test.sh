@@ -33,10 +33,13 @@ if ! script_list=$(git ls-files -- '*.sh' ':!:.agents/'); then
   printf 'FAIL git-ls-files (run from a git checkout)\n'
   exit 1
 fi
-mapfile -t shell_scripts <<<"$script_list"
-if [[ -z $script_list ]]; then
+# Portable array fill: mapfile is bash 4+, and macOS ships bash 3.2.
+shell_scripts=()
+while IFS= read -r script; do
+  [[ -n $script ]] && shell_scripts+=("$script")
+done <<<"$script_list"
+if [[ ${#shell_scripts[@]} -eq 0 ]]; then
   fail 'no-shell-scripts'
-  shell_scripts=()
 fi
 
 for script in "${shell_scripts[@]}"; do
