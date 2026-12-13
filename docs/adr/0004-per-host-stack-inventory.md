@@ -9,30 +9,32 @@ The repo does not match that yet. `scripts/status.sh` and `scripts/validate.sh` 
 Decision: the repo records no per-stack host. Moving a stack means running it elsewhere, with no repo change.
 
 - `status.sh --all` checks the stacks that have at least one container on the host it runs on. Stacks that are not deployed there are skipped, not failed. A named stack (`status.sh <stack>`) is always checked, and fails if it is not deployed.
-- A host that wants "this must be running" can opt in with one tracked file, `hosts.txt`, with lines of `<host> <stack>`. The host comes from `--host NAME` or `HOMELAB_HOST`. When it is given, `--all` also fails for a listed stack that has no containers. Without it, there is no host check and nothing is read. A host name that is not in the file is an error (exit 2), never a silent fall back to all stacks.
+- `status.sh` runs only on the main Docker host (the Raspberry Pi 5), so it takes no host argument and reads no inventory file. Hosts it does not run on, such as Unraid, are not checked by it.
 - `validate.sh` keeps validating every stack. It renders each `compose.yml` from `.env.example`, does not depend on the host, and every stack must stay deployable anywhere.
 
-Operator answers that shaped this: the Unraid AdGuard is a separate Community Apps install today, to be replaced later by this repo's `dns/` stack, so `dns/` will run on two hosts. When a stack is moved to Unraid, the operator copies its `compose.yml` there and runs it. Not yet answered, and deferred:
+Operator answers that shaped this:
 
-- Whether `resonarr/` is deployed on the main host. `README.md:323` enables `resonarr.service` in the standard list, while issue #42 is still open.
-- Whether a stack copied to Unraid also takes its directory (config files, `.env`, `data/`) or only `compose.yml`. A stack is portable by copying one directory only if its Compose file does not depend on files outside it. Which stacks fail that is a separate audit.
-- Whether `status.sh` can ever run on Unraid. That needs a repo clone there.
+- The Unraid AdGuard is a separate Community Apps install today, to be replaced later by this repo's `dns/` stack, so `dns/` will run on two hosts.
+- `resonarr/` is deployed on the main host and may be retired. That needs no repo change now.
+- Stacks reach Unraid by copying the needed configuration into the Compose Manager Plus plugin. There is no repo clone on Unraid, and `status.sh` will not run there. Copy and paste stays until drift between the copy and the repo becomes a problem; then a clone on Unraid is the next step. Managing stacks from git on a future Proxmox host is undecided.
+- Not audited: which stacks depend on files outside their own directory, and so are not portable by copying one directory.
 
 ## Considered Options
 
 - **One host per stack, in a root file** (`hosts.txt` or JSON, one line per `host stack`). Not adopted: it says where a stack is meant to run, which has to be edited on every move, and it presumes a single host per stack.
 - **A host field in each `compose.yml`** (`x-homelab: {host: …}`). Rejected: one value per stack contradicts running AdGuard on two hosts, and reading it needs a rendered config with `.env` values.
 - **Keep `--all` as is and document which failures to ignore** (the status quo). Rejected: it keeps the red output that people learn to ignore.
-- **Pick the host by `hostname` alone.** Not adopted as the only mechanism: it hides which host is being checked. `--host` / `HOMELAB_HOST` is explicit and `hostname` is not used implicitly.
-- **Check what is deployed, and nothing else** (no `hosts.txt`). Not adopted alone: a stack that crashed and was removed, or never started, goes unnoticed. `hosts.txt` is optional and covers that.
+- **A `--host` flag or `HOMELAB_HOST` with an opt-in `hosts.txt`** (`<host> <stack>` per line, so a listed stack that is not running fails). Not adopted: `status.sh` only runs on one host, so there is nothing to select. It can be added if the script ever runs on several hosts, or if a stack that crashed and was removed goes unnoticed.
+- **Check what is deployed, and nothing else.** Adopted.
 
 ## Consequences
 
 - `GLOSSARY.md:3` must stop saying "single-host", and the glossary needs a term for a host.
 - `GLOSSARY.md:20` (External-routed backend) must allow backends that have a Compose stack in this repo but run on another host (`kima`, `octo`).
 - `docs/STRUCTURE.md` and `README.md` must say that stacks are portable, and which ones are deployed where today (once confirmed).
-- `status.sh --all` changes behaviour (skip stacks with no containers, optional `--host`), and `tests/status_test.sh` needs cases for skipped stacks, a listed stack that is missing, and an unknown host.
+- `status.sh --all` changes behaviour (skip stacks with no containers), and `tests/status_test.sh` needs cases for a skipped stack and a named stack that is not deployed.
 - `validate.sh` is unchanged.
-- A new stack needs no entry anywhere. A host that opts in to `hosts.txt` lists the stacks it must run.
+- A new stack needs no entry anywhere.
+- A stack that crashed and was removed is no longer reported by `--all`, because nothing says it should be there. Naming it (`status.sh <stack>`) still fails.
 - Stacks that run on two hosts differ only by per-host `.env` values and Compose profiles. Hard-coded host values, such as the `adguard2` route in `proxy/config/traefik/dynamic/external.yml`, are found and fixed when a stack is actually moved.
-- Which systemd units to enable per host stays a hand-maintained list (`README.md:323`). Generating it from `hosts.txt` is a possible follow-up.
+- Which systemd units to enable per host stays a hand-maintained list (`README.md:323`).
