@@ -116,6 +116,7 @@ services:
 
   paperless-gpt:
     container_name: paperless-gpt
+    restart: unless-stopped
     networks:
       - documentsnetwork
     # Use one of these image sources:

@@ -32,8 +32,15 @@ services:
       N8N_INSTANCE_AI_SANDBOX_PROVIDER: ${N8N_INSTANCE_AI_SANDBOX_PROVIDER:-n8n-sandbox}
       N8N_SANDBOX_SERVICE_URL: ${N8N_SANDBOX_SERVICE_URL:-http://sandbox-api:8080}
       N8N_SANDBOX_SERVICE_API_KEY: ${N8N_SANDBOX_SERVICE_API_KEY:-}
+      # Assistant model (provider/model) and its key. Bare keys on purpose: when
+      # unset in .env they are omitted from the container instead of being
+      # passed as empty strings, so n8n keeps its own default.
+      N8N_INSTANCE_AI_MODEL:
+      N8N_INSTANCE_AI_MODEL_API_KEY:
       # Optional web search (SearXNG is bundled in n8n-sandbox/). Brave takes priority.
       N8N_INSTANCE_AI_SEARXNG_URL: ${N8N_INSTANCE_AI_SEARXNG_URL:-http://searxng:8080}
+      # Brave Search takes priority over SearXNG when set (no N8N_ prefix).
+      INSTANCE_AI_BRAVE_SEARCH_API_KEY:
       GENERIC_TIMEZONE: ${TZ:?Set TZ in n8n/.env}
       TZ: ${TZ:?Set TZ in n8n/.env}
     volumes:
