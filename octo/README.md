@@ -152,10 +152,14 @@ The token is a credential: enter it in the UIs only. Octo stores it in
 
 - `/mnt/user/appdata/octo` holds settings, the recovery code and caches. Back it
   up and keep it private.
-- LAN only: `octo.lexcode.dev` resolves through the LAN wildcard and has no
-  Cloudflare Tunnel hostname. Traefik adds HTTPS; the hop from the Pi to Unraid
-  is plain HTTP on the LAN, as is the direct `:5274` address. Do not add a tunnel
-  hostname or otherwise expose `/admin` or `/api/admin` publicly.
+- `octo.lexcode.dev` is LAN only: it resolves through the LAN wildcard and has
+  no tunnel hostname of its own. Traefik adds HTTPS; the hop from the Pi to
+  Unraid is plain HTTP on the LAN, as is the direct `:5274` address.
+- `music.lexcode.dev` is the exception: a Cloudflare dashboard tunnel rule
+  points it directly at `http://192.168.0.149:5274`, bypassing Traefik (see
+  [proxy/README.md](../proxy/README.md#dashboard-managed-routes-not-in-this-repo)).
+  Cloudflare must restrict `/admin` and `/api/admin` on that hostname; this repo
+  cannot enforce it.
 - `octo` and `yt-dlp-shim` have no user setting upstream; check ownership of new
   files on the share.
 
