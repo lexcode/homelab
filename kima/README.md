@@ -87,14 +87,12 @@ The route is a static entry in the ingress stack, added in this PR:
   the published `KIMA_PORT` listens). This serves LAN traffic and any
   hostname the Cloudflare Tunnel forwards.
 
-For **public** reachability, add `music.lexcode.dev` as a public hostname in
-the Cloudflare Tunnel dashboard. Because Kima lives on Unraid, the origin can
-be the Unraid host directly (`http://192.168.0.149:3030`) — the same model as
-the other Unraid-hosted backends in `external.yml` — or Traefik's
-Docker-private Cloudflare entrypoint (`http://traefik:8081`) if you prefer to
-keep every hostname traversing Traefik; see the [public
-hostnames](../proxy/README.md#public-hostnames) section for the routing
-model. `SECURE_COOKIES` is already defaulted to true in this stack's compose
+**Public** reachability is a Cloudflare dashboard tunnel rule, not repo
+config. Today `music.lexcode.dev` is pointed at Octo (`http://192.168.0.149:5274`),
+so from outside the LAN it reaches Octo, not Kima, while on the LAN it reaches
+Kima through Traefik. To expose Kima publicly, give it its own hostname; see
+[Dashboard-managed routes](../proxy/README.md#dashboard-managed-routes-not-in-this-repo)
+and the [public hostnames](../proxy/README.md#public-hostnames) routing model. `SECURE_COOKIES` is already defaulted to true in this stack's compose
 file so the session cookie stays HTTPS-only.
 
 The main host reaches Kima over the LAN; nothing else in this repository
