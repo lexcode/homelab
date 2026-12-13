@@ -1,6 +1,6 @@
 [Unit]
 Description=n8n workflow automation stack
-After=docker.service
+After=docker.service teslamate.service
 Requires=docker.service
 
 [Service]
