@@ -53,6 +53,13 @@ case "$1 $2" in
         ;;
       empty)
         ;;
+      kima_absent)
+        if [[ $(basename "$PWD") != kima ]]; then
+          printf '%s\n' \
+            '{"Service":"healthy","State":"running","Health":"healthy"}' \
+            '{"Service":"plain","State":"running","Health":""}'
+        fi
+        ;;
       optional)
         printf '%s\n' '[{"Service":"healthy","State":"running","Health":"healthy"},{"Service":"plain","State":"running","Health":""},{"Service":"optional","State":"running","Health":""}]'
         ;;
@@ -195,6 +202,22 @@ if [[ $stack_count -ne $expected_stacks ]]; then
   printf 'not ok - expected %s stacks from --all, got %s: %s\n' "$expected_stacks" "$stack_count" "$output"
   failures=$((failures + 1))
 fi
+
+run_status kima_absent --all
+assert_status 0
+assert_contains 'SKIP kima not-deployed'
+assert_contains 'PASS analytics healthy running healthy'
+assert_not_contains 'FAIL'
+
+run_status empty --all
+assert_status 0
+assert_contains 'SKIP analytics not-deployed'
+assert_not_contains 'FAIL'
+
+run_status kima_absent kima
+assert_status 1
+assert_contains 'FAIL kima healthy missing'
+assert_not_contains 'SKIP'
 
 run_status healthy not-a-stack
 assert_status 2

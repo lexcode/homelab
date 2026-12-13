@@ -111,6 +111,15 @@ bash scripts/status.sh analytics
 bash scripts/status.sh --all
 ```
 
+Stacks are portable and the repo records no per-stack host
+([ADR 0004](docs/adr/0004-per-host-stack-inventory.md)). Run the command on the
+main Docker host (the Raspberry Pi 5). `--all` checks only stacks that have at
+least one container there and prints `SKIP <stack> not-deployed` for the rest,
+such as `kima/` and `octo/` (deployed on Unraid, by copying their configuration
+into Compose Manager Plus). A named stack is always checked and fails if it is
+not deployed. A stack that crashed and was removed is therefore not reported by
+`--all`; name it to check it.
+
 Compose profiles are opt-in here just as they are during startup. Pass each
 profile explicitly when its services should be expected; otherwise optional
 services are excluded and cannot cause false missing-service failures.

@@ -4,6 +4,8 @@ This document uses the same style as common monorepo README trees: **what lives 
 
 ---
 
+Stacks are portable units: the repo records no per-stack host (see [ADR 0004](adr/0004-per-host-stack-inventory.md)). Today every stack runs on the Raspberry Pi 5 Docker host except `kima/` and `octo/`, which run on Unraid with their configuration copied into Compose Manager Plus. `scripts/status.sh --all` checks only the stacks deployed on the host it runs on.
+
 ## Whole project (`homelab/`)
 
 ```text

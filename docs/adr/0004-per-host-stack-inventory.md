@@ -1,6 +1,6 @@
 # Stacks are portable, and status.sh checks what is deployed on the host it runs on
 
-Status: proposed (2026-12-13) — not yet implemented.
+Status: accepted (2026-12-13).
 
 A stack in this repo is a unit any host can run, not something tied to one machine. The homelab has an Unraid host, a Raspberry Pi 5 (the main Docker host) and a Raspberry Pi 4 that does not run any stack from this repo yet. Some stacks should run on more than one host: AdGuard Home is meant to run on two hosts at all times (primary and fallback), and Tailscale may run on every machine. Any stack may be moved or tried on another host later, so no stack is pinned to a host.
 

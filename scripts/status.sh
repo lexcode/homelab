@@ -12,6 +12,7 @@ mapfile -t all_stacks < <(
 
 usage() {
   printf 'Usage: %s [--profile NAME ...] <stack|--all>\n' "$0" >&2
+  printf '  --all checks only stacks with containers on this host; a named stack must be deployed.\n' >&2
 }
 
 profiles=()
@@ -143,6 +144,12 @@ for stack in "${stacks[@]}"; do
   ' >/dev/null 2>&1 <<<"$ps_json"; then
     printf 'FAIL %s invalid-status-json\n' "$stack"
     status=1
+    continue
+  fi
+
+  if [[ $target == --all && $(jq 'length' <<<"$ps_json") -eq 0 ]]; then
+    # Stacks are portable: no containers here means it runs on another host.
+    printf 'SKIP %s not-deployed\n' "$stack"
     continue
   fi
 
