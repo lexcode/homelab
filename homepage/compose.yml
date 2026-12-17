@@ -85,6 +85,7 @@ services:
       HOMEPAGE_VAR_GOTIFY_URL: ${HOMEPAGE_VAR_GOTIFY_URL}
       HOMEPAGE_VAR_GOTIFY_KEY: ${HOMEPAGE_VAR_GOTIFY_KEY}
       HOMEPAGE_VAR_DOCKGE_URL: ${HOMEPAGE_VAR_DOCKGE_URL}
+      HOMEPAGE_VAR_TRAEFIK_MANAGER_URL: ${HOMEPAGE_VAR_TRAEFIK_MANAGER_URL}
     restart: unless-stopped
   dockerproxy:
     image: ghcr.io/tecnativa/docker-socket-proxy:latest

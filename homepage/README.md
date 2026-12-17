@@ -102,6 +102,10 @@ Gotify must run on the **same Docker host** as Homepage so `server: docker` / `c
 
 The Monitoring section includes a Dockge card with Docker status. Set `HOMEPAGE_VAR_DOCKGE_URL` to the URL users should open, such as `http://<host-lan-ip>:5002` or its authenticated reverse-proxy URL. Dockge must run on the same Docker host for its container status to appear.
 
+### Traefik Manager card
+
+The Proxy section includes a Traefik Manager card with Docker status. Set `HOMEPAGE_VAR_TRAEFIK_MANAGER_URL` to `https://manager.lexcode.dev` (the container publishes no host port, so there is no direct `host:port` URL). It is LAN-only and not in the Cloudflare Tunnel. Traefik Manager must run on the same Docker host as Homepage for its container status to appear; see [proxy/README.md](../proxy/README.md#traefik-manager).
+
 ## Docker integration
 
 `docker.yaml` points Homepage at the `dockerproxy` sidecar. Homepage has no direct Docker socket mount; only `dockerproxy` mounts the raw socket:

@@ -66,7 +66,7 @@ See **[docs/STRUCTURE.md](docs/STRUCTURE.md)** for a directory tree of the whole
 | [`n8n/`](n8n/)               | LAN-only [n8n](https://n8n.io/) workflow automation with SQLite storage — see **[n8n/README.md](n8n/README.md)**. |
 | [`n8n-sandbox/`](n8n-sandbox/) | Code-execution sandbox for n8n Assistant: sandbox-api, privileged Docker-in-Docker runner, and bundled SearXNG (`n8n-searxng.lexcode.dev`; sandbox API at `n8n-sandbox-api.lexcode.dev`) — see **[n8n-sandbox/README.md](n8n-sandbox/README.md)**. |
 | [`ai-memory/`](ai-memory/) | [ai-memory](https://github.com/akitaonrails/ai-memory) server for shared coding-agent context — see **[ai-memory/README.md](ai-memory/README.md)**. |
-| [`proxy/`](proxy/)           | [Cloudflare Tunnel](https://github.com/cloudflare/cloudflared) + Nginx Proxy Manager + optional [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) for video/high-bandwidth services — see **[proxy/README.md](proxy/README.md)**.                                                  |
+| [`proxy/`](proxy/)           | [Cloudflare Tunnel](https://github.com/cloudflare/cloudflared) + [Traefik](https://traefik.io/) (with the [Traefik Manager](proxy/README.md#traefik-manager) route UI at `manager.lexcode.dev`) + optional [Tailscale Funnel](https://tailscale.com/kb/1223/funnel) for video/high-bandwidth services — see **[proxy/README.md](proxy/README.md)**.                                                  |
 | [`dns/`](dns/)               | LAN DNS / filtering ([AdGuard Home](https://github.com/AdguardTeam/AdGuardHome)) — **primary** on Raspberry Pi 5, **secondary** on Unraid; DHCP DNS via **UniFi Dream Machine Pro** — see **[dns/README.md](dns/README.md)**. |
 | [`resonarr/`](resonarr/)     | Resonarr API and persistent download worker, published from GHCR — see **[resonarr/README.md](resonarr/README.md)**. |
 | [`systemd/`](systemd/)       | Optional systemd units to start each stack at boot — see **Boot with systemd** below.                                                                                               |
@@ -357,7 +357,7 @@ effect the next time each unit starts, such as after a reboot. To apply changes
 immediately, restart the affected units during a maintenance window; restarting
 one of these units runs `docker compose down` before starting it again.
 
-**Why `proxy.service` lists other stacks in `After=`:** The proxy stack includes [Nginx Proxy Manager](https://nginxproxymanager.com/) joined to **external** Docker networks (`servarrnetwork`, `documentsnetwork`, etc.). Those networks are created when each respective `docker compose` stack starts. If `proxy.service` runs first, Compose fails with “network … not found.” The producer units use oneshot activation, so their `After=` ordering holds proxy startup until each `docker compose up -d` command has completed and created its network.
+**Why `proxy.service` lists other stacks in `After=`:** The proxy stack includes [Traefik](https://doc.traefik.io/traefik/) joined to **external** Docker networks (`servarrnetwork`, `documentsnetwork`, etc.). Those networks are created when each respective `docker compose` stack starts. If `proxy.service` runs first, Compose fails with “network … not found.” The producer units use oneshot activation, so their `After=` ordering holds proxy startup until each `docker compose up -d` command has completed and created its network.
 
 `pulsearr.service` similarly starts after `media.service` and
 `notifications.service`, whose external networks it imports. It has no public

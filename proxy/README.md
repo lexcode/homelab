@@ -1,6 +1,6 @@
 # Proxy (Cloudflare Tunnel + Traefik + optional Tailscale Funnel)
 
-Docker Compose stack for [**cloudflared**](https://github.com/cloudflare/cloudflared), [**Traefik**](https://doc.traefik.io/traefik/), and an optional [**Tailscale Funnel**](https://tailscale.com/kb/1223/funnel) sidecar. The tunnels expose services over HTTPS without opening inbound ports on the router. Traefik listens on the host (`80`, `443`) and is attached to each stack's **named Docker network** so it can proxy to containers by service name.
+Docker Compose stack for [**cloudflared**](https://github.com/cloudflare/cloudflared), [**Traefik**](https://doc.traefik.io/traefik/), [**Traefik Manager**](#traefik-manager) (a route-editing web UI), and an optional [**Tailscale Funnel**](https://tailscale.com/kb/1223/funnel) sidecar. The tunnels expose services over HTTPS without opening inbound ports on the router. Traefik listens on the host (`80`, `443`) and is attached to each stack's **named Docker network** so it can proxy to containers by service name.
 
 Two ingress paths feed into Traefik:
 
@@ -11,7 +11,7 @@ Two ingress paths feed into Traefik:
 
 ## Routing model
 
-Traefik discovers routes two ways, matching where the backend actually lives:
+Traefik discovers routes two ways, matching where the backend actually lives (a third, UI-written source is described under [Traefik Manager](#traefik-manager), [ADR 0005](../docs/adr/0005-traefik-manager-ui-managed-routes.md)):
 
 - **Docker-routed backends** — a container defined in one of this repo's own stacks. Add `traefik.*` labels directly to that service in its own `compose.yml` (see any of `homepage/`, `media/`, `monitoring/`, `dns/`, `notifications/`, `management/` for examples). Traefik's Docker provider runs with `exposedByDefault=false`, so nothing is routed unless explicitly labeled — no stack accidentally becomes public.
 
@@ -29,6 +29,28 @@ Traefik discovers routes two ways, matching where the backend actually lives:
   If the backend runs with `network_mode: service:vpn` (or any other shared-namespace sidecar pattern) it has no network attachment of its own — put the labels on the container that actually owns the network attachment instead (see `vpn` in `media/compose.yml`, which carries the router labels for both `prowlarr` and `qbittorrent`, each declaring its own `loadbalancer.server.port` explicitly).
 
 - **External-routed backends** — a device or host with no Docker Compose stack in this repo (a NAS, a router, another machine on the LAN). Add a static entry to [`config/traefik/dynamic/external.yml`](./config/traefik/dynamic/external.yml) instead — Traefik's file provider watches that directory and reloads on change, no restart needed.
+
+## Traefik Manager
+
+[Traefik Manager](https://traefik-manager.xyzlab.dev/docker.html) is a web UI for creating and editing Traefik routes, services and middlewares. It is served at **`https://manager.lexcode.dev`**, **LAN-only** like the Traefik dashboard: `*.lexcode.dev` is a DNS-only wildcard, and this hostname must **not** be added to the Cloudflare Tunnel (it can create routes to any backend).
+
+How it is wired here:
+
+- **Routes it shows and owns:** it loads two files from the directory Traefik's file provider already watches (`CONFIG_PATHS`). `config/traefik/dynamic/ui-managed.yml` is the only one it can edit (read-write bind mount; runtime state, git-ignored, and **must exist before the first `up`**, see Start below). `external.yml` is bind-mounted **read-only**, so its routes appear in the UI but cannot be changed there. Docker-label routes are not in either file, so the Routes tab does not list them; they appear read-only in the manager's Dashboard and Docker tabs, which read live from the Traefik API (the API URL below, no Docker socket needed). Edit them through their labels. If the UI fails to save `ui-managed.yml` with "Device or resource busy", it replaces the file by rename, which a single-file bind mount does not allow; fall back to mounting the directory. Verify on first use, along with whether the UI copes with the read-only `external.yml` (it should show it and refuse or ignore saves to it). Routes you want in version control still belong in `external.yml` or in Docker labels, edited by hand.
+- **Traefik API URL:** in the first-run wizard use **`http://traefik:8091`** (the internal `traefik` entrypoint, reachable over `proxynetwork`), not the `:8080` the upstream docs show — `8080` is not a Traefik entrypoint in this stack.
+- **Login:** on first start it generates an admin password and prints it to the log. Read it with `docker logs traefik-manager 2>&1 | grep -A3 AUTO-GENERATED`, then finish the wizard (TOTP is optional). **The password is logged only once, on the very first start** — recreating the container (for example after changing its environment) discards that log, and the stored hash cannot be read back. If it is gone, set a new one from a real terminal (it needs a TTY, so it will not work from a non-interactive shell):
+
+  ```bash
+  ssh -t <host> "docker exec -it traefik-manager flask reset-password --prompt"
+  ```
+
+  Add `--disable-otp` if the TOTP device is lost too. There is no secret in `.env` for this.
+- **No Docker socket:** upstream offers socket-based Traefik restarts for static-config edits. They are not enabled: static config here is CLI flags in `compose.yml`, so the **Static Config** and **Plugins** tabs do not apply, and the Docker socket is a high-risk capability this stack avoids granting.
+- **Runs as root** inside the container (upstream default) so it can write the bind mounts; it publishes no host port and is reachable only through Traefik.
+- **Persistence:** `data/traefik-manager/config/` (settings, generated keys) and `data/traefik-manager/backups/` (copies taken before each change). Both are git-ignored; include them in host backups.
+- **Image:** `ghcr.io/chr0nzz/traefik-manager:latest` (multi-arch, includes `linux/arm64`). Floating tag, so a `docker compose pull` can change the version; pin a release tag if you need reproducible deploys.
+- **Health check:** none in `compose.yml`; the image ships its own (`curl -f http://localhost:5000/`), which `docker ps` reports as `healthy`.
+- **Trusted proxies:** `TRAEFIK_MANAGER_TRUSTED_PROXIES` (in `proxy/.env`; optional so a missing value cannot block the rest of the proxy stack, but you should set it) is set to `proxynetwork`'s subnet so only Traefik's forwarded client IP is believed; unset or empty, the app falls back to its default (verify on first use) and is expected to trust every private range and anything on the LAN could spoof the IP in its rate limits and audit log. The subnet is Docker-assigned per host (`docker network inspect proxynetwork`), so update it if the network is recreated.
 
 ## TLS: DNS-01, not HTTP-01
 
@@ -62,10 +84,11 @@ Tailscale Funnel's route (`jellyfin-tailscale`) is the one exception: it has no 
 4. **Start**
 
    ```bash
+   touch config/traefik/dynamic/ui-managed.yml   # Traefik Manager's file must exist, or Docker creates a directory there
    docker compose up -d
    ```
 
-   This starts Cloudflare Tunnel and Traefik only. Tailscale Funnel is excluded by default through the `tailscale` Compose profile.
+   This starts Cloudflare Tunnel, Traefik and Traefik Manager. Tailscale Funnel is excluded by default through the `tailscale` Compose profile.
 
 5. **Traefik dashboard:** `https://traefik.lexcode.dev/dashboard/`, behind basicauth (`TRAEFIK_DASHBOARD_AUTH`). It is routed like any other backend — `websecure` entrypoint, wildcard cert — and is reachable **on the LAN only**: `*.lexcode.dev` is a DNS-only wildcard pointing at the Docker host, and this hostname is deliberately absent from the Cloudflare Tunnel ingress, so it is not publicly routable. TeslaMate at `tesla.lexcode.dev` and Octo at `octo.lexcode.dev` follow the same LAN-only model.
 
@@ -194,10 +217,12 @@ The [Homepage](../homepage/) dashboard includes a `cloudflared` widget for this 
 
 ## Layout
 
-- `compose.yml` — `cloudflared`, `traefik`, optional `tailscale-funnel`
+- `compose.yml` — `cloudflared`, `traefik`, `traefik-manager`, optional `tailscale-funnel`
 - `config/traefik/dynamic/external.yml` — static routes for external-routed backends (committed, no secrets)
+- `config/traefik/dynamic/ui-managed.yml` — routes created in Traefik Manager (generated, git-ignored)
 - `config/tailscale-funnel/serve.json` — Tailscale Funnel serve config template (committed)
 - `data/traefik/letsencrypt/` — Traefik's ACME account and certificates (not committed)
+- `data/traefik-manager/` — Traefik Manager settings and backups (not committed)
 - `data/tailscale-funnel/` — Tailscale state dir (not committed)
 - `data/nginx-proxy-manager/` — former NPM data and Let's Encrypt certs, left in place as rollback insurance (not committed)
 - `.env.example` — template (no secrets)

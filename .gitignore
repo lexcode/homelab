@@ -5,6 +5,7 @@
 /homepage/data/homepage/config/logs/*
 /analytics/data/*
 /proxy/data/*
+/proxy/config/traefik/dynamic/ui-managed.yml
 /dns/data/*
 /terminal/data/*
 /notifications/data/*

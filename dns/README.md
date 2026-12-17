@@ -62,7 +62,7 @@ Reserve **static LAN IPs** for both AdGuard endpoints in UniFi so they never dri
 | `ADGUARD_DNS_PORT` → container `53`    | DNS (TCP/UDP)                           |
 | `ADGUARD_HTTP_PORT` → container `3000` | Web UI (initial and ongoing HTTP admin) |
 
-[Nginx Proxy Manager](../proxy/README.md) uses host `80`, `443`, and `81`. This stack defaults the AdGuard web UI to **3005** so you can run both on one machine without a port collision.
+[Traefik](../proxy/README.md) uses host `80` and `443`. This stack defaults the AdGuard web UI to **3005** so you can run both on one machine without a port collision.
 
 If you later enable HTTPS for the AdGuard UI, DNS-over-HTTPS, or DNS-over-TLS inside AdGuard, add the image’s additional port mappings in `compose.yml` (see the [Docker Hub quick start](https://hub.docker.com/r/adguard/adguardhome))—do not blindly map host `80`/`443` if Traefik is already there.
 
