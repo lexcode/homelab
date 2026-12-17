@@ -192,9 +192,11 @@ services:
       # the audit log. The subnet is Docker-assigned per host — see proxy/.env.example.
       TRUSTED_PROXIES: ${TRAEFIK_MANAGER_TRUSTED_PROXIES:-}
     volumes:
-      # Read-write here (Traefik mounts the same directory read-only). Only ui-managed.yml is
-      # written; it is git-ignored runtime state.
-      - ./config/traefik/dynamic:/app/dynamic
+      # Only this one file is mounted read-write, so the UI cannot touch external.yml. It is
+      # git-ignored runtime state and must exist before `up` (`touch` it, see proxy/README.md),
+      # or Docker creates a directory in its place. Traefik sees it through its own read-only
+      # mount of the whole dynamic/ directory.
+      - ./config/traefik/dynamic/ui-managed.yml:/app/dynamic/ui-managed.yml
       - ./data/traefik-manager/config:/app/config
       - ./data/traefik-manager/backups:/app/backups
     labels:

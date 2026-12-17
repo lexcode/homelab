@@ -36,7 +36,7 @@ Traefik discovers routes two ways, matching where the backend actually lives (a 
 
 How it is wired here:
 
-- **Routes it owns:** it reads and writes only `config/traefik/dynamic/ui-managed.yml`, a file in the directory Traefik's file provider already watches, so changes apply without a restart. That file is runtime state and is git-ignored. Routes you want in version control still belong in `external.yml` or in Docker labels; `external.yml` is deliberately not managed by the UI: a tool that saves a file back out can reformat it and drop its comments (verify this on first use before ever pointing the UI at it).
+- **Routes it owns:** it reads and writes only `config/traefik/dynamic/ui-managed.yml`, a file in the directory Traefik's file provider already watches, so changes apply without a restart. Only that one file is bind-mounted into the container (read-write), so the UI cannot reach `external.yml`. It is runtime state, git-ignored, and **must exist before the first `up`** (see Start below). If the UI fails to save with "Device or resource busy", it replaces the file by rename, which a single-file bind mount does not allow; fall back to mounting the directory. Verify on first use. Routes you want in version control still belong in `external.yml` or in Docker labels; `external.yml` is deliberately not managed by the UI: a tool that saves a file back out can reformat it and drop its comments (verify this on first use before ever pointing the UI at it).
 - **Traefik API URL:** in the first-run wizard use **`http://traefik:8091`** (the internal `traefik` entrypoint, reachable over `proxynetwork`), not the `:8080` the upstream docs show — `8080` is not a Traefik entrypoint in this stack.
 - **Login:** on first start it generates an admin password and prints it to the log. Read it with `docker logs traefik-manager 2>&1 | grep -A3 AUTO-GENERATED`, then finish the wizard (TOTP is optional). **The password is logged only once, on the very first start** — recreating the container (for example after changing its environment) discards that log, and the stored hash cannot be read back. If it is gone, set a new one from a real terminal (it needs a TTY, so it will not work from a non-interactive shell):
 
@@ -84,6 +84,7 @@ Tailscale Funnel's route (`jellyfin-tailscale`) is the one exception: it has no 
 4. **Start**
 
    ```bash
+   touch config/traefik/dynamic/ui-managed.yml   # Traefik Manager's file must exist, or Docker creates a directory there
    docker compose up -d
    ```
 

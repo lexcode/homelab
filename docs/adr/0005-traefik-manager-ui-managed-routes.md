@@ -4,7 +4,7 @@ Status: accepted (2026-12-17).
 
 [ADR 0001](0001-replace-npm-with-traefik.md) chose per-stack Docker labels plus a committed `external.yml` over a centralized admin UI, and accepted that routing config is spread across stacks. Traefik Manager (`proxy/`, `manager.lexcode.dev`) adds a web UI for creating routes, which adds a third route source.
 
-Decision: the UI may write exactly one file, `proxy/config/traefik/dynamic/ui-managed.yml`, in the directory Traefik's file provider already watches (reload without restart). The file is runtime state and is git-ignored.
+Decision: the UI may write exactly one file, `proxy/config/traefik/dynamic/ui-managed.yml` (the only file bind-mounted into it), in the directory Traefik's file provider already watches (reload without restart). The file is runtime state and is git-ignored.
 
 - Routes that should be reviewed and reproducible stay in Docker labels (Docker-routed backends) or `external.yml` (external-routed backends). `ui-managed.yml` is for quick or experimental routes and is not recoverable from git; it is backed up with `data/traefik-manager/backups/` only if the host backs that up.
 - `external.yml` is not managed by the UI: a tool that saves a file back out can reformat YAML and drop its comments.
@@ -15,7 +15,7 @@ Decision: the UI may write exactly one file, `proxy/config/traefik/dynamic/ui-ma
 
 - **No UI, labels and `external.yml` only** (the ADR 0001 position). Still the default for anything that should live in git; not chosen as the only path because ad-hoc routes to LAN devices are tedious to hand-edit.
 - **Let the UI manage `external.yml`.** Rejected: risk of reformatting and losing comments in a committed file.
-- **Mount only `ui-managed.yml` instead of the directory.** Not adopted yet: it would enforce the one-file rule, but the file must exist before start or Docker creates a directory in its place. The directory mount means the rule is currently a convention, not enforced.
+- **Mount the whole `dynamic/` directory read-write.** Rejected: the one-file rule would be only a convention. Instead only `ui-managed.yml` is bind-mounted, which needs the file to exist before start (`touch`, or Docker creates a directory there). Untested risk: if the app saves by writing a temp file and renaming, a single-file bind mount fails with "Device or resource busy"; fall back to the directory mount if so.
 
 ## Consequences
 
