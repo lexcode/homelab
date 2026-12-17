@@ -357,7 +357,7 @@ effect the next time each unit starts, such as after a reboot. To apply changes
 immediately, restart the affected units during a maintenance window; restarting
 one of these units runs `docker compose down` before starting it again.
 
-**Why `proxy.service` lists other stacks in `After=`:** The proxy stack includes [Nginx Proxy Manager](https://nginxproxymanager.com/) joined to **external** Docker networks (`servarrnetwork`, `documentsnetwork`, etc.). Those networks are created when each respective `docker compose` stack starts. If `proxy.service` runs first, Compose fails with “network … not found.” The producer units use oneshot activation, so their `After=` ordering holds proxy startup until each `docker compose up -d` command has completed and created its network.
+**Why `proxy.service` lists other stacks in `After=`:** The proxy stack includes [Traefik](https://doc.traefik.io/traefik/) joined to **external** Docker networks (`servarrnetwork`, `documentsnetwork`, etc.). Those networks are created when each respective `docker compose` stack starts. If `proxy.service` runs first, Compose fails with “network … not found.” The producer units use oneshot activation, so their `After=` ordering holds proxy startup until each `docker compose up -d` command has completed and created its network.
 
 `pulsearr.service` similarly starts after `media.service` and
 `notifications.service`, whose external networks it imports. It has no public

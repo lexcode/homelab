@@ -50,7 +50,7 @@ How it is wired here:
 - **Persistence:** `data/traefik-manager/config/` (settings, generated keys) and `data/traefik-manager/backups/` (copies taken before each change). Both are git-ignored; include them in host backups.
 - **Image:** pinned to `ghcr.io/chr0nzz/traefik-manager:1.16.3` (multi-arch, includes `linux/arm64`). Bump it deliberately; upstream docs show `:latest`.
 - **Health check:** none in `compose.yml`; the image ships its own (`curl -f http://localhost:5000/`), which `docker ps` reports as `healthy`.
-- **Trusted proxies:** `TRAEFIK_MANAGER_TRUSTED_PROXIES` (required, in `proxy/.env`) is set to `proxynetwork`'s subnet so only Traefik's forwarded client IP is believed; unset, the app trusts every private range and anything on the LAN could spoof the IP in its rate limits and audit log. The subnet is Docker-assigned per host (`docker network inspect proxynetwork`), so update it if the network is recreated.
+- **Trusted proxies:** `TRAEFIK_MANAGER_TRUSTED_PROXIES` (in `proxy/.env`; optional so a missing value cannot block the rest of the proxy stack, but you should set it) is set to `proxynetwork`'s subnet so only Traefik's forwarded client IP is believed; unset or empty, the app falls back to its default (verify on first use) and is expected to trust every private range and anything on the LAN could spoof the IP in its rate limits and audit log. The subnet is Docker-assigned per host (`docker network inspect proxynetwork`), so update it if the network is recreated.
 
 ## TLS: DNS-01, not HTTP-01
 
