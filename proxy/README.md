@@ -38,7 +38,13 @@ How it is wired here:
 
 - **Routes it owns:** it reads and writes only `config/traefik/dynamic/ui-managed.yml`, a file in the directory Traefik's file provider already watches, so changes apply without a restart. That file is runtime state and is git-ignored. Routes you want in version control still belong in `external.yml` or in Docker labels; `external.yml` is deliberately not managed by the UI: a tool that saves a file back out can reformat it and drop its comments (verify this on first use before ever pointing the UI at it).
 - **Traefik API URL:** in the first-run wizard use **`http://traefik:8091`** (the internal `traefik` entrypoint, reachable over `proxynetwork`), not the `:8080` the upstream docs show — `8080` is not a Traefik entrypoint in this stack.
-- **Login:** on first start it generates an admin password and prints it to the log. Read it with `docker logs traefik-manager 2>&1 | grep -A3 AUTO-GENERATED`, then finish the wizard (TOTP is optional). Reset with `docker exec -it traefik-manager flask reset-password --prompt`. There is no secret in `.env` for this.
+- **Login:** on first start it generates an admin password and prints it to the log. Read it with `docker logs traefik-manager 2>&1 | grep -A3 AUTO-GENERATED`, then finish the wizard (TOTP is optional). **The password is logged only once, on the very first start** — recreating the container (for example after changing its environment) discards that log, and the stored hash cannot be read back. If it is gone, set a new one from a real terminal (it needs a TTY, so it will not work from a non-interactive shell):
+
+  ```bash
+  ssh -t <host> "docker exec -it traefik-manager flask reset-password --prompt"
+  ```
+
+  Add `--disable-otp` if the TOTP device is lost too. There is no secret in `.env` for this.
 - **No Docker socket:** upstream offers socket-based Traefik restarts for static-config edits. They are not enabled: static config here is CLI flags in `compose.yml`, so the **Static Config** and **Plugins** tabs do not apply, and the Docker socket is a high-risk capability this stack avoids granting.
 - **Runs as root** inside the container (upstream default) so it can write the bind mounts; it publishes no host port and is reachable only through Traefik.
 - **Persistence:** `data/traefik-manager/config/` (settings, generated keys) and `data/traefik-manager/backups/` (copies taken before each change). Both are git-ignored; include them in host backups.
