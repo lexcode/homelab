@@ -8,7 +8,7 @@ Decision: the UI may write exactly one file, `proxy/config/traefik/dynamic/ui-ma
 
 - Routes that should be reviewed and reproducible stay in Docker labels (Docker-routed backends) or `external.yml` (external-routed backends). `ui-managed.yml` is for quick or experimental routes and is not recoverable from git; it is backed up with `data/traefik-manager/backups/` only if the host backs that up.
 - `external.yml` is not *edited* by the UI: a tool that saves a file back out can reformat YAML and drop its comments. It is mounted read-only and listed in the manager's `CONFIG_PATHS` so its routes are visible in the UI. Unverified: how the UI behaves when asked to save a route from a read-only file.
-- The UI has no Docker socket. Static config here is CLI flags in `compose.yml`, so restart-based tabs are unused.
+- The UI has no Docker socket. Static config here is CLI flags in `compose.yml`, so restart-based tabs are unused. Label-based (Docker provider) routers are still visible, read-only, in its Dashboard and Docker tabs, which read live from the Traefik API (per upstream docs; verify on first use).
 - It is LAN-only, like the dashboard: never added to the Cloudflare Tunnel, because it can create routes to any backend.
 
 ## Considered Options
