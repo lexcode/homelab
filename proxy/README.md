@@ -11,7 +11,7 @@ Two ingress paths feed into Traefik:
 
 ## Routing model
 
-Traefik discovers routes two ways, matching where the backend actually lives:
+Traefik discovers routes two ways, matching where the backend actually lives (a third, UI-written source is described under [Traefik Manager](#traefik-manager), [ADR 0005](../docs/adr/0005-traefik-manager-ui-managed-routes.md)):
 
 - **Docker-routed backends** — a container defined in one of this repo's own stacks. Add `traefik.*` labels directly to that service in its own `compose.yml` (see any of `homepage/`, `media/`, `monitoring/`, `dns/`, `notifications/`, `management/` for examples). Traefik's Docker provider runs with `exposedByDefault=false`, so nothing is routed unless explicitly labeled — no stack accidentally becomes public.
 
