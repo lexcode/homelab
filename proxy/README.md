@@ -48,7 +48,7 @@ How it is wired here:
 - **No Docker socket:** upstream offers socket-based Traefik restarts for static-config edits. They are not enabled: static config here is CLI flags in `compose.yml`, so the **Static Config** and **Plugins** tabs do not apply, and the Docker socket is a high-risk capability this stack avoids granting.
 - **Runs as root** inside the container (upstream default) so it can write the bind mounts; it publishes no host port and is reachable only through Traefik.
 - **Persistence:** `data/traefik-manager/config/` (settings, generated keys) and `data/traefik-manager/backups/` (copies taken before each change). Both are git-ignored; include them in host backups.
-- **Image:** pinned to `ghcr.io/chr0nzz/traefik-manager:1.16.3` (multi-arch, includes `linux/arm64`). Bump it deliberately; upstream docs show `:latest`.
+- **Image:** `ghcr.io/chr0nzz/traefik-manager:latest` (multi-arch, includes `linux/arm64`). Floating tag, so a `docker compose pull` can change the version; pin a release tag if you need reproducible deploys.
 - **Health check:** none in `compose.yml`; the image ships its own (`curl -f http://localhost:5000/`), which `docker ps` reports as `healthy`.
 - **Trusted proxies:** `TRAEFIK_MANAGER_TRUSTED_PROXIES` (in `proxy/.env`; optional so a missing value cannot block the rest of the proxy stack, but you should set it) is set to `proxynetwork`'s subnet so only Traefik's forwarded client IP is believed; unset or empty, the app falls back to its default (verify on first use) and is expected to trust every private range and anything on the LAN could spoof the IP in its rate limits and audit log. The subnet is Docker-assigned per host (`docker network inspect proxynetwork`), so update it if the network is recreated.
 

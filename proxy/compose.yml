@@ -179,7 +179,7 @@ services:
   traefik-manager:
     container_name: traefik-manager
     # Pinned (the upstream docs show :latest). Multi-arch: includes linux/arm64 for the Pi.
-    image: ghcr.io/chr0nzz/traefik-manager:1.16.3
+    image: ghcr.io/chr0nzz/traefik-manager:latest
     restart: unless-stopped
     environment:
       # Served over HTTPS by Traefik, so session cookies must be Secure.
