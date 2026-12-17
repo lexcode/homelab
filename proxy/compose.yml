@@ -187,6 +187,10 @@ services:
       # Its own file inside the directory Traefik watches. external.yml is NOT managed by the UI:
       # a UI that saves files back out can reformat YAML and drop its comments.
       CONFIG_PATH: /app/dynamic/ui-managed.yml
+      # Only accept X-Forwarded-* from proxynetwork (where Traefik sits). Unset, it trusts every
+      # private range, so any LAN host or container could spoof the client IP in rate limits and
+      # the audit log. The subnet is Docker-assigned per host — see proxy/.env.example.
+      TRUSTED_PROXIES: ${TRAEFIK_MANAGER_TRUSTED_PROXIES:?Set TRAEFIK_MANAGER_TRUSTED_PROXIES in proxy/.env}
     volumes:
       # Read-write here (Traefik mounts the same directory read-only). Only ui-managed.yml is
       # written; it is git-ignored runtime state.
