@@ -32,7 +32,7 @@ homelab/
 ├── n8n/                      # LAN-only n8n workflow automation (SQLite)
 ├── n8n-sandbox/              # n8n Assistant code-execution sandbox (privileged runner)
 ├── ai-memory/                # Shared coding-agent memory server
-├── proxy/                    # cloudflared + Nginx Proxy Manager (+ optional Tailscale)
+├── proxy/                    # cloudflared + Traefik + Traefik Manager UI (+ optional Tailscale)
 ├── dns/                      # AdGuard Home
 └── systemd/                  # Optional unit files to start stacks at boot
 ```
@@ -286,17 +286,19 @@ ai-memory/
 
 ```text
 proxy/
-├── compose.yml               # cloudflared, traefik, optional tailscale-funnel, external Docker networks
+├── compose.yml               # cloudflared, traefik, traefik-manager, optional tailscale-funnel, external Docker networks
 ├── .env.example
 ├── README.md                 # Tunnel token, hostnames, Tailscale Funnel setup, routing model
 ├── config/
 │   ├── traefik/
 │   │   └── dynamic/
-│   │       └── external.yml  # static routes for external-routed (non-Docker) backends (committed)
+│   │       ├── external.yml  # static routes for external-routed (non-Docker) backends (committed)
+│   │       └── ui-managed.yml # routes created in Traefik Manager (runtime state, git-ignored)
 │   └── tailscale-funnel/
 │       └── serve.json        # Tailscale Serve/Funnel config (committed template)
 └── data/                     # Traefik certs, tunnel and tailscale state (not committed)
     ├── traefik/
+    ├── traefik-manager/      # config/ (settings, keys) and backups/ (pre-change copies)
     ├── nginx-proxy-manager/  # former NPM data, left as rollback insurance
     └── tailscale-funnel/
 ```

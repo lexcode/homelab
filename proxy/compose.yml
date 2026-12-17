@@ -170,6 +170,38 @@ services:
       n8n-sandbox-network:
       audiobookshelfnetwork:
 
+  # Web UI for Traefik's file-provider routes (https://traefik-manager.xyzlab.dev/docker.html),
+  # LAN-only at manager.lexcode.dev — same exposure as the dashboard: not in the Cloudflare Tunnel.
+  # It has its own login (password auto-generated on first start, see proxy/README.md).
+  # Deliberately NOT given the Docker socket: that is only needed to restart Traefik after
+  # static-config edits, and this repo's static config is CLI flags in compose.yml, so the
+  # Static Config / Plugins tabs are unused. Restart-free route edits go through the file provider.
+  traefik-manager:
+    container_name: traefik-manager
+    # Pinned (the upstream docs show :latest). Multi-arch: includes linux/arm64 for the Pi.
+    image: ghcr.io/chr0nzz/traefik-manager:1.16.3
+    restart: unless-stopped
+    environment:
+      # Served over HTTPS by Traefik, so session cookies must be Secure.
+      COOKIE_SECURE: "true"
+      # Its own file inside the directory Traefik watches. external.yml is NOT managed by the UI:
+      # a UI that saves files back out can reformat YAML and drop its comments.
+      CONFIG_PATH: /app/dynamic/ui-managed.yml
+    volumes:
+      # Read-write here (Traefik mounts the same directory read-only). Only ui-managed.yml is
+      # written; it is git-ignored runtime state.
+      - ./config/traefik/dynamic:/app/dynamic
+      - ./data/traefik-manager/config:/app/config
+      - ./data/traefik-manager/backups:/app/backups
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.traefik-manager.rule=Host(`manager.lexcode.dev`)
+      - traefik.http.routers.traefik-manager.entrypoints=websecure
+      - traefik.http.routers.traefik-manager.tls.certresolver=letsencrypt
+      - traefik.http.services.traefik-manager.loadbalancer.server.port=5000
+    networks:
+      - proxynetwork
+
 networks:
   proxynetwork:
     name: proxynetwork

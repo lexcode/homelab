@@ -1,6 +1,6 @@
 # Proxy (Cloudflare Tunnel + Traefik + optional Tailscale Funnel)
 
-Docker Compose stack for [**cloudflared**](https://github.com/cloudflare/cloudflared), [**Traefik**](https://doc.traefik.io/traefik/), and an optional [**Tailscale Funnel**](https://tailscale.com/kb/1223/funnel) sidecar. The tunnels expose services over HTTPS without opening inbound ports on the router. Traefik listens on the host (`80`, `443`) and is attached to each stack's **named Docker network** so it can proxy to containers by service name.
+Docker Compose stack for [**cloudflared**](https://github.com/cloudflare/cloudflared), [**Traefik**](https://doc.traefik.io/traefik/), [**Traefik Manager**](#traefik-manager) (a route-editing web UI), and an optional [**Tailscale Funnel**](https://tailscale.com/kb/1223/funnel) sidecar. The tunnels expose services over HTTPS without opening inbound ports on the router. Traefik listens on the host (`80`, `443`) and is attached to each stack's **named Docker network** so it can proxy to containers by service name.
 
 Two ingress paths feed into Traefik:
 
@@ -29,6 +29,21 @@ Traefik discovers routes two ways, matching where the backend actually lives:
   If the backend runs with `network_mode: service:vpn` (or any other shared-namespace sidecar pattern) it has no network attachment of its own — put the labels on the container that actually owns the network attachment instead (see `vpn` in `media/compose.yml`, which carries the router labels for both `prowlarr` and `qbittorrent`, each declaring its own `loadbalancer.server.port` explicitly).
 
 - **External-routed backends** — a device or host with no Docker Compose stack in this repo (a NAS, a router, another machine on the LAN). Add a static entry to [`config/traefik/dynamic/external.yml`](./config/traefik/dynamic/external.yml) instead — Traefik's file provider watches that directory and reloads on change, no restart needed.
+
+## Traefik Manager
+
+[Traefik Manager](https://traefik-manager.xyzlab.dev/docker.html) is a web UI for creating and editing Traefik routes, services and middlewares. It is served at **`https://manager.lexcode.dev`**, **LAN-only** like the Traefik dashboard: `*.lexcode.dev` is a DNS-only wildcard, and this hostname must **not** be added to the Cloudflare Tunnel (it can create routes to any backend).
+
+How it is wired here:
+
+- **Routes it owns:** it reads and writes only `config/traefik/dynamic/ui-managed.yml`, a file in the directory Traefik's file provider already watches, so changes apply without a restart. That file is runtime state and is git-ignored. Routes you want in version control still belong in `external.yml` or in Docker labels; `external.yml` is deliberately not managed by the UI: a tool that saves a file back out can reformat it and drop its comments (verify this on first use before ever pointing the UI at it).
+- **Traefik API URL:** in the first-run wizard use **`http://traefik:8091`** (the internal `traefik` entrypoint, reachable over `proxynetwork`), not the `:8080` the upstream docs show — `8080` is not a Traefik entrypoint in this stack.
+- **Login:** on first start it generates an admin password and prints it to the log. Read it with `docker logs traefik-manager 2>&1 | grep -A3 AUTO-GENERATED`, then finish the wizard (TOTP is optional). Reset with `docker exec -it traefik-manager flask reset-password --prompt`. There is no secret in `.env` for this.
+- **No Docker socket:** upstream offers socket-based Traefik restarts for static-config edits. They are not enabled: static config here is CLI flags in `compose.yml`, so the **Static Config** and **Plugins** tabs do not apply, and the Docker socket is a high-risk capability this stack avoids granting.
+- **Runs as root** inside the container (upstream default) so it can write the bind mounts; it publishes no host port and is reachable only through Traefik.
+- **Persistence:** `data/traefik-manager/config/` (settings, generated keys) and `data/traefik-manager/backups/` (copies taken before each change). Both are git-ignored; include them in host backups.
+- **Image:** pinned to `ghcr.io/chr0nzz/traefik-manager:1.16.3` (multi-arch, includes `linux/arm64`). Bump it deliberately; upstream docs show `:latest`.
+- **No health check** is defined: the upstream docs document none, and a guessed probe would risk a permanently "unhealthy" container.
 
 ## TLS: DNS-01, not HTTP-01
 
@@ -65,7 +80,7 @@ Tailscale Funnel's route (`jellyfin-tailscale`) is the one exception: it has no 
    docker compose up -d
    ```
 
-   This starts Cloudflare Tunnel and Traefik only. Tailscale Funnel is excluded by default through the `tailscale` Compose profile.
+   This starts Cloudflare Tunnel, Traefik and Traefik Manager. Tailscale Funnel is excluded by default through the `tailscale` Compose profile.
 
 5. **Traefik dashboard:** `https://traefik.lexcode.dev/dashboard/`, behind basicauth (`TRAEFIK_DASHBOARD_AUTH`). It is routed like any other backend — `websecure` entrypoint, wildcard cert — and is reachable **on the LAN only**: `*.lexcode.dev` is a DNS-only wildcard pointing at the Docker host, and this hostname is deliberately absent from the Cloudflare Tunnel ingress, so it is not publicly routable. TeslaMate at `tesla.lexcode.dev` and Octo at `octo.lexcode.dev` follow the same LAN-only model.
 
@@ -194,10 +209,12 @@ The [Homepage](../homepage/) dashboard includes a `cloudflared` widget for this 
 
 ## Layout
 
-- `compose.yml` — `cloudflared`, `traefik`, optional `tailscale-funnel`
+- `compose.yml` — `cloudflared`, `traefik`, `traefik-manager`, optional `tailscale-funnel`
 - `config/traefik/dynamic/external.yml` — static routes for external-routed backends (committed, no secrets)
+- `config/traefik/dynamic/ui-managed.yml` — routes created in Traefik Manager (generated, git-ignored)
 - `config/tailscale-funnel/serve.json` — Tailscale Funnel serve config template (committed)
 - `data/traefik/letsencrypt/` — Traefik's ACME account and certificates (not committed)
+- `data/traefik-manager/` — Traefik Manager settings and backups (not committed)
 - `data/tailscale-funnel/` — Tailscale state dir (not committed)
 - `data/nginx-proxy-manager/` — former NPM data and Let's Encrypt certs, left in place as rollback insurance (not committed)
 - `.env.example` — template (no secrets)
