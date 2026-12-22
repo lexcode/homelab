@@ -70,7 +70,7 @@ Work down and stop at the first rung that fails — everything below inherits th
    A `000` here is the container or its published port, not the key.
 3. **App state.** [`API-REFERENCE.md`](API-REFERENCE.md): health, queue, history, indexers, download client. Read the reason fields — `statusMessages`, `trackedDownloadState`, `trackedDownloadStatus`, `errorMessage` — not just counts.
 4. **Logs.** `cd media && docker compose logs --since 30m <service>`, plus each app's own log under `media/data/<app>/logs/`. `docker compose logs vpn` names PIA registration failures explicitly.
-5. **Compose/env.** Only now suspect `compose.yml` or `.env`: mounts, `*_IP` values, `PUID`/`PGID`, `TORRENTING_PORT`.
+5. **Compose/env.** Only now suspect `compose.yml` or `.env`: mounts, `*_IP` values, `PUID`/`PGID`.
 
 ## Symptom → cause
 

@@ -203,7 +203,7 @@ grep -viE 'pass|cookie|secret|token|apikey|_key' \
   media/data/qbittorrent/qBittorrent/qBittorrent.conf
 
 # what the tunnel namespace actually listens on — compare with media/data/pia-shared/port.dat
-docker exec vpn ss -lun | grep -E '41066|6881|<forwarded-port>'
+docker exec vpn netstat -lntu | grep '<forwarded-port>'
 ```
 
 `[WebUI] AuthSubnetWhitelist` currently whitelists `172.39.0.10/32` (Maintainerr) for passwordless access; the \*arr apps instead store credentials in their download-client config, so changing qBittorrent's password breaks Radarr, Sonarr and Lidarr until they are updated too.

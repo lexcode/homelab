@@ -33,7 +33,8 @@ chmod +x "$test_root/bin/curl" "$test_root/bin/sleep"
 run_sync() {
   echo 0 >"$test_root/calls"
   echo 41066 >"$test_root/port"
-  output=$(REFUSALS=$1 PATH="$test_root/bin:$PATH" sh "$repo_root/media/scripts/port-sync.sh" "$2")
+  echo "${3:-$2}" >"$test_root/port.dat"
+  output=$(REFUSALS=$1 PORT_FILE="$test_root/port.dat" PATH="$test_root/bin:$PATH" sh "$repo_root/media/scripts/port-sync.sh" "$2")
 }
 
 # 50 refusals, 4s apart: qBittorrent comes up more than 3 minutes after the VPN.
@@ -46,10 +47,18 @@ run_sync 100000 30458
 run_sync 0 80
 [[ $output == *'nothing to do'* && $(cat "$test_root/port") == 41066 ]] || fail "port 80 was not ignored: $output"
 
+# PIA moved to 30458 while the run for 11111 was still waiting: the old run must not write its port.
+run_sync 50 11111 30458
+[[ $(cat "$test_root/port") == 41066 && $output == *'newer run'* ]] || fail "a superseded run wrote its port: $output"
+
+# Without an argument the published port is used.
+run_sync 0 '' 30458
+[[ $(cat "$test_root/port") == 30458 ]] || fail "port.dat was not used without an argument: $output"
+
 # The image turns TORRENTING_PORT into --torrenting-port on every start, undoing the sync.
 service=$(awk '/^  [a-z]/ { f = ($1 == "qbittorrent:") } f' "$repo_root/media/compose.yml")
 [[ $service == *'container_name: qbittorrent'* ]] || fail 'qbittorrent service not found in media/compose.yml'
-if grep -qE '^ *(- )?TORRENTING_PORT *[=:]|^ *- TORRENTING_PORT *$|^ *env_file:' <<<"$service"; then
+if grep -v '^ *#' <<<"$service" | grep -qE 'TORRENTING_PORT|--torrenting-port|env_file:'; then
   fail 'the qbittorrent service must not set TORRENTING_PORT'
 fi
 
