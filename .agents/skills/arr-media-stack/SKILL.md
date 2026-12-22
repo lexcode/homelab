@@ -38,7 +38,7 @@ Lidarr is the trap: it never moved to v3, so `/api/v3/...` returns `404` while e
 
 `prowlarr`, `qbittorrent` and `flaresolverr` carry `network_mode: service:vpn`, and `slskd` carries `network_mode: service:vpn-slskd` (its own PIA session). They share that container's namespace, have no address of their own, and are unreachable by container name. `172.39.0.2` is `VPN_IP`, `172.39.0.14` is `VPN_SLSKD_IP`; from inside that namespace `127.0.0.1` is the same machine. Container-name DNS (`http://flaresolverr:8191`) resolves to nothing.
 
-Their Traefik labels live on the `vpn` container for the same reason, each router declaring its own port.
+Their Traefik labels live on the container whose namespace they share (`vpn`, or `vpn-slskd` for slskd) for the same reason, each router declaring its own port.
 
 LAN hostnames are `<app>.lexcode.dev`; only Seerr is routed publicly, through the `cloudflare` entrypoint.
 
@@ -58,7 +58,7 @@ Keys are per-installation: a key from a checkout that is not the running host re
 
 Work down and stop at the first rung that fails — everything below inherits the fault.
 
-1. **Container state.** `bash scripts/status.sh media` from the repo root, then `cd media && docker compose ps`. Only `vpn`, `qbittorrent`, `seerr`, `maintainerr` and `deunhealth` have healthchecks; `running no-healthcheck` on the rest says nothing about whether the app works. Done when every service is running and nothing is restarting.
+1. **Container state.** `bash scripts/status.sh media` from the repo root, then `cd media && docker compose ps`. Only `vpn`, `vpn-slskd`, `qbittorrent`, `seerr`, `maintainerr` and `deunhealth` have healthchecks; `running no-healthcheck` on the rest says nothing about whether the app works. Done when every service is running and nothing is restarting.
 2. **App liveness without credentials** — separates a dead app from a bad key:
    ```bash
    H=192.168.0.24
@@ -79,7 +79,7 @@ Work down and stop at the first rung that fails — everything below inherits th
 | `401` with a key that looks right | key read from a checkout that is not the running host |
 | `404` on every endpoint of one app | wrong API version — Lidarr is `/api/v1`, not `/api/v3` |
 | Traefik 502/503 on `prowlarr.` / `qbittorrent.` | the label-owning `vpn` container is down or unhealthy |
-| Prowlarr, FlareSolverr, qBittorrent or slskd unreachable after any VPN restart | recreating `vpn` orphans the containers sharing its namespace: `docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent slskd` |
+| Prowlarr, FlareSolverr or qBittorrent unreachable after a `vpn` restart | recreating `vpn` orphans the containers sharing its namespace: `docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent`. slskd shares `vpn-slskd` instead (see *Soulseek*) |
 | slskd (or Octo) reports peers cannot connect / port closed | slskd's listen port must equal `vpn-slskd`'s forwarded port. Compare `media/data/pia-slskd-shared/port.dat` with the `>>> vpn-slskd` block in `media/data/slskd/slskd.yml`, and `docker compose logs vpn-slskd \| grep slskd-port-sync`. slskd opens no ports until its startup share scan finishes |
 | Octo: "slskd shares /share but found no files there" | `/share` is `MUSIC_LIBRARY_DIR` mounted read-only; check `docker exec slskd ls /share`, then rescan |
 | slskd logs in to Soulseek and then exits, or the UI refuses the login | `SLSK_USERNAME`/`SLSK_PASSWORD` are the **network** account from slsknet.org; `SLSKD_*` is only the web UI. They are not interchangeable |
