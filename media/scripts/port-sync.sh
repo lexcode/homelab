@@ -46,7 +46,8 @@ read_port() {
 
 (
   attempt=1
-  max_attempts=15
+  # 4s apart, so about 15 minutes: qBittorrent can start minutes after the VPN.
+  max_attempts=225
 
   while [ "$attempt" -le "$max_attempts" ]; do
     current=$(read_port)
