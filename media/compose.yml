@@ -195,7 +195,8 @@ services:
       - PGID=${PGID}
       - TZ=${TZ}
       - WEBUI_PORT=${WEBUI_PORT:-8080}
-      - TORRENTING_PORT=${TORRENTING_PORT}
+      # No TORRENTING_PORT here, not even empty: the image would pass it as --torrenting-port on every
+      # start and overwrite the PIA forwarded port that port-sync.sh saved.
     volumes:
       - ./data/qbittorrent:/config
       - /mnt/usb/downloads2:/data/downloads2

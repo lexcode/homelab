@@ -72,7 +72,7 @@ Docker Compose stack for qBittorrent (through a WireGuard PIA VPN), Sonarr, Rada
 | Service      | Port (host) | Notes                                    |
 | ------------ | ----------- | ---------------------------------------- |
 | qBittorrent  | `8080`      | Published via VPN container              |
-| Torrenting   | `6881`      | TCP/UDP BitTorrent port via VPN container (`TORRENTING_PORT`) |
+| Torrenting   | `6881`      | Host port published by the VPN container (`TORRENTING_PORT`); not the listen port, see *Keeping the listen port on PIA's forwarded port* |
 | Sonarr       | `8989`      |                                          |
 | Radarr       | `7878`      |                                          |
 | Lidarr       | `8686`      |                                          |
@@ -437,7 +437,7 @@ Check that it worked:
 cat data/pia-slskd-shared/port.dat                 # port PIA forwarded to vpn-slskd
 grep -A2 '>>> vpn-slskd' data/slskd/slskd.yml      # port slskd was told to use
 docker compose logs vpn-slskd | grep slskd-port-sync
-docker exec vpn-slskd ss -ltn                       # slskd listening on that port
+docker exec vpn-slskd netstat -lnt                  # slskd listening on that port
 ```
 
 `PORT_FATAL=0` on `vpn-slskd`, unlike `vpn`: if PIA refuses the forward, slskd keeps running firewalled (search and download still work) instead of the session restart-looping. A dead tunnel still fails the health check, and deunhealth restarts it.
@@ -559,7 +559,7 @@ docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent
 
 PIA forwards a single port for inbound torrent traffic. qBittorrent has to *listen* on exactly that port or no peer can connect to you in — downloads still work, so the failure is silent. The forwarded port is published at `./data/pia-shared/port.dat`, and `PORT_PERSIST=1` asks PIA to keep the same port across restarts (usually for weeks, but not guaranteed: a reconnect or a `PIA_LOC` region fallback can hand out a different one).
 
-`scripts/port-sync.sh` closes that gap. The `vpn` container runs it through the image's `PORT_SCRIPT` hook whenever a port is bound, passing the port as its first argument. The script posts that port to qBittorrent's `app/setPreferences` API over loopback — the two containers share a network namespace, and qBittorrent's `WebUI\LocalHostAuth=false` lets loopback clients skip the password, so it needs no credentials. It retries for about a minute while qBittorrent starts, logs each decision as `port-sync: …` in `docker compose logs vpn`, and backs off if the port is unchanged.
+`scripts/port-sync.sh` closes that gap. The `vpn` container runs it through the image's `PORT_SCRIPT` hook whenever a port is bound, passing the port as its first argument. The script posts that port to qBittorrent's `app/setPreferences` API over loopback — the two containers share a network namespace, and qBittorrent's `WebUI\LocalHostAuth=false` lets loopback clients skip the password, so it needs no credentials. It retries for about 15 minutes, because qBittorrent can start minutes after the VPN, logs each decision as `port-sync: …` in `docker compose logs vpn`, and backs off if the port is unchanged.
 
 ### When the hook fires
 
@@ -569,24 +569,24 @@ The image calls it from `pf_success.sh`, which runs only in the branch that acqu
 - any restart or reconnect — a `PIA_LOC` fallback, a manual recreate, or `deunhealth` restarting an unhealthy `vpn`
 - when PIA's port-forward token comes within a week of expiry, which is where a new port number can first appear (tokens live roughly two months)
 
-It deliberately does **not** run on the 15-minute keep-alive rebind, because that rebind cannot change the port and re-running it would only append duplicate firewall rules. So the trigger set and the “the port can change” set are the same — a change is never missed. The trade-off is that a qBittorrent restart on its own does not re-sync; it doesn't need to, since qBittorrent persists `Session\Port` and the last sync already set the right value.
+It deliberately does **not** run on the 15-minute keep-alive rebind, because that rebind cannot change the port and re-running it would only append duplicate firewall rules. So the trigger set and the “the port can change” set are the same — a change is never missed. The trade-off is that a qBittorrent restart on its own does not re-sync; it doesn't need to, since qBittorrent persists `Session\Port` and the last sync already set the right value. That only holds while the `qbittorrent` service does **not** set `TORRENTING_PORT`: the image turns it into `--torrenting-port` on every start, which overwrites the synced port.
 
 Check the current state any time without logging into the UI:
 
 ```bash
 printf 'PIA forwards: '; cat data/pia-shared/port.dat
-docker exec vpn ss -lntu | grep -E 'wg0|utp'   # what qBittorrent actually binds
+docker exec vpn netstat -lntu   # what qBittorrent actually binds
 ```
 
 The two numbers must match. Two consequences worth knowing:
 
-- `TORRENTING_PORT` in `.env` now only describes the ports published on the host for LAN-side peers; it is no longer the listen port the internet sees. Leave the published mappings alone unless you want to drop them.
+- `TORRENTING_PORT` in `.env` only sets the ports published on the host. It is not the listen port, and nothing answers on the published ports unless they happen to match the forwarded one.
 - Anything that hard-codes the listen port — the qBittorrent UI's *Advanced → Listening port*, or a `Session\Port` value in `qBittorrent.conf` — gets overwritten by the sync, by design.
 
-Because the script is mounted into the `vpn` service, applying it means recreating that container *and* the three that share its namespace:
+Because the script is mounted into the `vpn` service, applying a change to it means recreating that container *and* the three that share its namespace. `--force-recreate` is needed because Compose does not notice an edited script:
 
 ```bash
-docker compose up -d vpn flaresolverr prowlarr qbittorrent
+docker compose up -d --force-recreate vpn flaresolverr prowlarr qbittorrent
 ```
 
 It only fires when the VPN reports a successful forward, so a qBittorrent restart while PIA keeps the same port needs no action — but if the UI ever shows a port that disagrees with `port.dat`, run the same script by hand (no argument reads `port.dat`):
@@ -595,7 +595,7 @@ It only fires when the VPN reports a successful forward, so a qBittorrent restar
 docker exec vpn sh /port-sync.sh
 ```
 
-The script only ever writes a port it can read back as the forwarded one, and it logs `port-sync: gave up …` instead of guessing. A failed sync leaves the old port in place rather than pointing qBittorrent at something wrong.
+The script only ever writes a port it can read back as the forwarded one, and it logs `port-sync: gave up …` instead of guessing. A failed sync leaves the old port in place rather than pointing qBittorrent at something wrong. Tests: `bash tests/port_sync_test.sh`.
 
 ## Seerr logging
 

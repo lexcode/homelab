@@ -21,9 +21,12 @@ log() { printf 'port-sync: %s\n' "$*"; }
 
 # Port from the hook argument, or from the file the VPN container publishes for other
 # consumers when invoked without one (e.g. wired to POST_RECONNECT).
+port_file="${PORT_FILE:-/pia-shared/port.dat}" # same override as the VPN image
+published_port() { tr -dc '0-9' 2>/dev/null < "$port_file"; }
+
 port="${1:-}"
-if [ -z "$port" ] && [ -r /pia-shared/port.dat ]; then
-  port=$(tr -dc '0-9' < /pia-shared/port.dat)
+if [ -z "$port" ] && [ -r "$port_file" ]; then
+  port=$(published_port)
 fi
 
 case "$port" in
@@ -46,7 +49,8 @@ read_port() {
 
 (
   attempt=1
-  max_attempts=15
+  # 4s apart, so about 15 minutes: qBittorrent can start minutes after the VPN.
+  max_attempts=225
 
   while [ "$attempt" -le "$max_attempts" ]; do
     current=$(read_port)
@@ -56,6 +60,13 @@ read_port() {
       sleep 4
       attempt=$((attempt + 1))
       continue
+    fi
+
+    # The image publishes the port before calling this hook, so a different one means a newer run
+    # owns the sync and this one must not overwrite it.
+    if [ -r "$port_file" ] && [ "$(published_port)" != "$port" ]; then
+      log "forwarded port is no longer ${port}, leaving it to the newer run"
+      exit 0
     fi
 
     if [ "$current" = "$port" ]; then
