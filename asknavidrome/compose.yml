@@ -1,0 +1,51 @@
+# AskNavidrome — self-hosted Alexa skill that plays music from a Subsonic server (Octo).
+# Amazon calls it at https://alexa.lexcode.dev through the Cloudflare Tunnel: it is public.
+# Upstream: https://github.com/rosskouk/asknavidrome
+#
+# The proxy stack owns asknavidromenetwork, so start proxy/ first. See README.md.
+
+services:
+  asknavidrome:
+    image: ghcr.io/rosskouk/asknavidrome:${ASKNAVIDROME_IMAGE_TAG:-v0.10}
+    container_name: asknavidrome
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    environment:
+      TZ: ${TZ:-Europe/Dublin}
+      NAVI_SKILL_ID: ${NAVI_SKILL_ID:?Set NAVI_SKILL_ID in asknavidrome/.env}
+      NAVI_URL: ${NAVI_URL:-https://octo.lexcode.dev}
+      NAVI_PORT: ${NAVI_PORT:-443}
+      NAVI_USER: ${NAVI_USER:?Set NAVI_USER in asknavidrome/.env}
+      NAVI_PASS: ${NAVI_PASS:?Set NAVI_PASS in asknavidrome/.env}
+      NAVI_SONG_COUNT: ${NAVI_SONG_COUNT:-50}
+      NAVI_API_PATH: /rest
+      NAVI_API_VER: 1.16.1
+      # Never 3: it adds unauthenticated /queue, /history and /buffer pages.
+      NAVI_DEBUG: ${NAVI_DEBUG:-1}
+    networks:
+      - asknavidromenetwork
+    healthcheck:
+      # The app has no health route; check that it is listening.
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 5000), 2)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    labels:
+      - traefik.enable=true
+      # Path(`/`) is the only route Alexa uses; nothing else is forwarded.
+      - traefik.http.routers.asknavidrome.rule=Host(`${ASKNAVIDROME_HOSTNAME:-alexa.lexcode.dev}`) && Path(`/`)
+      - traefik.http.routers.asknavidrome.entrypoints=websecure
+      - traefik.http.routers.asknavidrome.tls.certresolver=letsencrypt
+      # Cloudflare Tunnel terminates public TLS; see proxy/README.md.
+      - traefik.http.routers.asknavidrome-cloudflare.rule=Host(`${ASKNAVIDROME_HOSTNAME:-alexa.lexcode.dev}`) && Path(`/`)
+      - traefik.http.routers.asknavidrome-cloudflare.entrypoints=cloudflare
+      - traefik.http.routers.asknavidrome-cloudflare.service=asknavidrome
+      - traefik.http.services.asknavidrome.loadbalancer.server.port=5000
+
+networks:
+  asknavidromenetwork:
+    name: asknavidromenetwork
+    external: true

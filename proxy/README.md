@@ -7,7 +7,7 @@ Two ingress paths feed into Traefik:
 - **Cloudflare Tunnel** for most hostnames (admin UIs, dashboards, low-bandwidth apps).
 - **Tailscale Funnel** for a single public hostname that should **bypass Cloudflare's network** — typically a media server, since Cloudflare's [Self-Serve Subscription Agreement §2.8](https://www.cloudflare.com/terms/) prohibits using the Cloudflare proxy to serve video.
 
-**Networks:** Traefik joins `servarrnetwork`, `analyticsnetwork`, `monitoringnetwork`, `documentsnetwork`, `terminalnetwork`, `homepagenetwork`, `managementnetwork`, `adguardnetwork`, `notificationsnetwork`, `teslamatenetwork`, `n8nnetwork`, `n8n-sandbox-network`, and `audiobookshelfnetwork` as `external: true` networks. Those networks must already exist — start the corresponding stacks once before bringing up the proxy stack, or use the [`systemd/`](../systemd/) units (see the root [README.md](../README.md#boot-with-systemd-optional)) so `proxy.service` starts after the other stacks. The separate `resonarrnetwork` is owned by this stack, so proxy startup creates it even when Resonarr is not deployed; Resonarr then joins it as an external network.
+**Networks:** Traefik joins `servarrnetwork`, `analyticsnetwork`, `monitoringnetwork`, `documentsnetwork`, `terminalnetwork`, `homepagenetwork`, `managementnetwork`, `adguardnetwork`, `notificationsnetwork`, `teslamatenetwork`, `n8nnetwork`, `n8n-sandbox-network`, and `audiobookshelfnetwork` as `external: true` networks. Those networks must already exist — start the corresponding stacks once before bringing up the proxy stack, or use the [`systemd/`](../systemd/) units (see the root [README.md](../README.md#boot-with-systemd-optional)) so `proxy.service` starts after the other stacks. The separate `resonarrnetwork` is owned by this stack, so proxy startup creates it even when Resonarr is not deployed; Resonarr then joins it as an external network. `asknavidromenetwork` works the same way for [`asknavidrome/`](../asknavidrome/README.md).
 
 ## Routing model
 
@@ -104,7 +104,7 @@ In the Cloudflare tunnel dashboard, each public hostname's **origin** is whateve
 
 Because **cloudflared runs in Docker** in this stack (same Compose file as Traefik, both on `proxynetwork`), **`http://127.0.0.1:80` is wrong** — inside that container, `127.0.0.1` is the tunnel container itself, not the host and not Traefik.
 
-**Tunnel → Traefik (for Docker-routed public backends):** set the origin to the backend's dedicated Docker-private Traefik entrypoint. Resonarr uses **`http://traefik:8081`**; Cloudflare terminates public TLS, and this entrypoint accepts its internal HTTP request without reapplying the `web` entrypoint's HTTP-to-HTTPS redirect. It is not published on the host. Do not use `http://traefik:80`: that listener redirects to HTTPS and creates a loop because the tunnel repeats its HTTP origin request. The backend declares a matching non-TLS router for this entrypoint alongside its normal `websecure` router.
+**Tunnel → Traefik (for Docker-routed public backends):** set the origin to the backend's dedicated Docker-private Traefik entrypoint. Resonarr and AskNavidrome use **`http://traefik:8081`**; Cloudflare terminates public TLS, and this entrypoint accepts its internal HTTP request without reapplying the `web` entrypoint's HTTP-to-HTTPS redirect. It is not published on the host. Do not use `http://traefik:80`: that listener redirects to HTTPS and creates a loop because the tunnel repeats its HTTP origin request. The backend declares a matching non-TLS router for this entrypoint alongside its normal `websecure` router.
 
 If you ever run **cloudflared on the host** instead, then `http://127.0.0.1:80` can reach Traefik via the published host port `80`.
 
@@ -115,6 +115,8 @@ Some tunnel hostnames are defined only in the Cloudflare Zero Trust dashboard; `
 | Hostname | Tunnel origin | Notes |
 |---|---|---|
 | `music.lexcode.dev` | `http://192.168.0.149:5274` (Octo on Unraid, direct) | Bypasses Traefik. Publicly reachable through Cloudflare, so any access policy or WAF rule is managed in Cloudflare, not here. On the LAN the same name resolves through the `*.lexcode.dev` wildcard to Traefik's `kima` router in `external.yml`, which points at Kima (`:3030`), not Octo. |
+
+AskNavidrome needs the hostname `alexa.lexcode.dev` with origin `http://traefik:8081` (not yet created; see [asknavidrome/README.md](../asknavidrome/README.md)).
 
 Because these routes skip Traefik, none of its middlewares or path rules apply. When adding or changing a dashboard-managed hostname, update this table, and check that Cloudflare itself restricts anything sensitive (Octo's `/admin` and `/api/admin`).
 
