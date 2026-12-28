@@ -72,6 +72,7 @@ services:
       HOMEPAGE_VAR_TESLAMATE_GRAFANA_URL: ${HOMEPAGE_VAR_TESLAMATE_GRAFANA_URL}
       HOMEPAGE_VAR_N8N_URL: ${HOMEPAGE_VAR_N8N_URL}
       HOMEPAGE_VAR_HOME_ASSISTANT_URL: ${HOMEPAGE_VAR_HOME_ASSISTANT_URL}
+      HOMEPAGE_VAR_MUSIC_ASSISTANT_URL: ${HOMEPAGE_VAR_MUSIC_ASSISTANT_URL}
       HOMEPAGE_VAR_WEATHERAPI_KEY: ${HOMEPAGE_VAR_WEATHERAPI_KEY}
       HOMEPAGE_VAR_CLOUDFLARED_URL: ${HOMEPAGE_VAR_CLOUDFLARED_URL}
       HOMEPAGE_VAR_CLOUDFLARED_ACCOUNTID: ${HOMEPAGE_VAR_CLOUDFLARED_ACCOUNTID}
@@ -100,7 +101,7 @@ services:
       - POST=0 # Disallow any POST operations (effectively read-only)
     # No host port. Homepage reaches this proxy as `dockerproxy:2375` over homepagenetwork, so a
     # published port adds nothing. It used to be `127.0.0.1:2375`, which is NOT containment: any
-    # `network_mode: host` workload (media/suggestarr, home-assistant) shares the host loopback and could read the
+    # `network_mode: host` workload (media/suggestarr, home-assistant, music-assistant) shares the host loopback and could read the
     # container list, including other containers' command lines and environment. Keep it unpublished.
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro # Mounted as read-only

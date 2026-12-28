@@ -18,6 +18,7 @@ homelab/
 ├── media/                    # Servarr + VPN + *arr stack
 ├── audiobookshelf/           # LAN-only audiobook and podcast server
 ├── home-assistant/           # LAN-only home automation
+├── music-assistant/          # LAN-only speaker and TV playback
 ├── kima/                     # Kima music server (compose here, deployed on Unraid)
 ├── octo/                     # Octo Subsonic proxy (compose here, deployed on Unraid)
 ├── documents/                # paperless-ngx, AI helpers, broker, DBs
@@ -107,6 +108,20 @@ home-assistant/
 ```
 
 Available only on the LAN through Traefik at `home.lexcode.dev`; it has no Cloudflare Tunnel route.
+
+---
+
+## `music-assistant/`
+
+```text
+music-assistant/
+├── compose.yml               # Music Assistant (host networking), Traefik labels
+├── .env.example              # Time zone, image tag, log level
+├── README.md                 # Player sync limits, Subsonic setup, backups
+└── data/                     # Settings, credentials, library database (not committed)
+```
+
+Available only on the LAN through Traefik at `music-assistant.lexcode.dev`.
 
 ---
 
@@ -372,6 +387,7 @@ systemd/
 ├── media.service
 ├── audiobookshelf.service
 ├── home-assistant.service
+├── music-assistant.service
 ├── media-beets-import.service # Oneshot: beet.sh import-auto (quiet-mode inbox import)
 ├── media-beets-import.timer  # Hourly trigger for the above; opt-in, not stack boot
 ├── documents.service

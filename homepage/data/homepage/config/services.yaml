@@ -90,6 +90,12 @@
         description: Home automation
         server: docker
         container: homeassistant
+    - Music Assistant:
+        href: "{{HOMEPAGE_VAR_MUSIC_ASSISTANT_URL}}"
+        icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/music-assistant.svg
+        description: Multi-room music
+        server: docker
+        container: music-assistant
 
 - Notifications:
     - Gotify:
