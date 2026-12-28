@@ -20,6 +20,15 @@ bridge network (`homeassistantnetwork`) and neither, so:
 If you need discovery, switching to host networking also changes how Traefik reaches the
 container and the trusted proxy address.
 
+## Prerequisites
+
+- Docker Engine 23.0.0 or later and Docker Compose v2 (Docker Desktop is not supported
+  upstream)
+- LAN DNS resolving `*.lexcode.dev` to the Traefik host
+- The [`proxy/`](../proxy/README.md) stack started **after** this one, so Traefik can join
+  `homeassistantnetwork`
+- Host port `8123` free
+
 ## First deployment
 
 1. **Environment and data directory**
@@ -31,8 +40,8 @@ container and the trusted proxy address.
 
 2. **Check the page size** with `getconf PAGESIZE`. The Raspberry Pi 5 kernel may use 16K
    pages, which can break Home Assistant's memory allocator
-   (`<jemalloc>: Unsupported system page size`). If the result is not `4096`, add
-   `DISABLE_JEMALLOC: "true"` under `environment:` in `compose.yml`.
+   (`<jemalloc>: Unsupported system page size`). If the result is not `4096`, set
+   `DISABLE_JEMALLOC=true` in `.env`.
 
 3. **Start this stack before (re)creating the proxy**, which needs `homeassistantnetwork`:
 
@@ -70,7 +79,46 @@ sudo tar -czf home-assistant-$(date +%F).tar.gz data/config
 docker compose start
 ```
 
+To restore, stop the container, move the current data aside and unpack the archive:
+
+```bash
+docker compose stop
+sudo mv data/config data/config.old
+sudo tar -xzf home-assistant-YYYY-MM-DD.tar.gz
+docker compose start
+```
+
 The image floats on `stable`. Back up first, then `docker compose pull && docker compose up -d`.
+
+## Boot with systemd (optional)
+
+```bash
+sudo cp ../systemd/home-assistant.service ../systemd/proxy.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now home-assistant.service
+```
+
+The unit assumes the repository is at `/home/lexcode/git/homelab`; see
+[`systemd/README.md`](../systemd/README.md).
+
+## Operations
+
+```bash
+# Read-only container status, from the repository root
+bash scripts/status.sh home-assistant
+
+# Logs, from home-assistant/
+docker compose logs -f homeassistant
+```
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `400 Bad Request` at `home.lexcode.dev`, direct port works | The proxy is not trusted. Do step 5; the log names the rejected address. |
+| Traefik returns `502` / `404` | The container is not running, or `proxy/` has not joined `homeassistantnetwork`. |
+| `<jemalloc>: Unsupported system page size` | Set `DISABLE_JEMALLOC=true` in `.env`, then `docker compose up -d`. |
+| Devices are not discovered | Expected on a bridge network; see [Networking trade-off](#networking-trade-off). |
 
 ## Homepage
 

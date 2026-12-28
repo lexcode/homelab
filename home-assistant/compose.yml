@@ -23,6 +23,8 @@ services:
       - no-new-privileges:true
     environment:
       TZ: ${TZ:-Europe/Dublin}
+      # No value on purpose: passed through only when set, because any value disables jemalloc.
+      DISABLE_JEMALLOC:
     ports:
       # Needed for first-run setup: proxied requests are refused until HA trusts the proxy.
       - "${HOME_ASSISTANT_PORT:-8123}:8123"
