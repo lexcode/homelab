@@ -28,6 +28,8 @@ Traefik discovers routes two ways, matching where the backend actually lives (a 
 
   If the backend runs with `network_mode: service:vpn` (or any other shared-namespace sidecar pattern) it has no network attachment of its own — put the labels on the container that actually owns the network attachment instead (see `vpn` in `media/compose.yml`, which carries the router labels for both `prowlarr` and `qbittorrent`, each declaring its own `loadbalancer.server.port` explicitly).
 
+  A backend with `network_mode: host` (`home-assistant/`) takes the same labels and needs no shared network: Traefik reaches it at `host.docker.internal`, mapped to the host by `extra_hosts` on the `traefik` service.
+
 - **External-routed backends** — a device or host with no Docker Compose stack in this repo (a NAS, a router, another machine on the LAN). Add a static entry to [`config/traefik/dynamic/external.yml`](./config/traefik/dynamic/external.yml) instead — Traefik's file provider watches that directory and reloads on change, no restart needed.
 
 ## Traefik Manager

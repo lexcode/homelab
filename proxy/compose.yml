@@ -123,6 +123,9 @@ services:
       - "80:80"
       - "443:443"
       - "127.0.0.1:8091:8091"
+    # How the Docker provider reaches host-networked backends (home-assistant/).
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./data/traefik/letsencrypt:/letsencrypt

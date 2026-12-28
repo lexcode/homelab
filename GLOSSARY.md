@@ -17,7 +17,7 @@ The `proxy/` stack — the single entry point for all external traffic into the 
 _Avoid_: proxy stack (ambiguous with "reverse proxy" itself), edge stack.
 
 **Docker-routed backend**:
-A backend reachable by the ingress stack's reverse proxy through Docker's own service discovery — i.e. a container defined in one of this repo's stacks, on a network the ingress stack has joined. Routed by labels on the container itself.
+A backend reachable by the ingress stack's reverse proxy through Docker's own service discovery — i.e. a container defined in one of this repo's stacks, on a network the ingress stack has joined, or using host networking. Routed by labels on the container itself.
 _Avoid_: internal backend, local backend.
 
 **External-routed backend**:

@@ -84,6 +84,12 @@
         description: Workflow automation
         server: docker
         container: n8n
+    - Home Assistant:
+        href: "{{HOMEPAGE_VAR_HOME_ASSISTANT_URL}}"
+        icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/home-assistant.svg
+        description: Home automation
+        server: docker
+        container: homeassistant
 
 - Notifications:
     - Gotify:
