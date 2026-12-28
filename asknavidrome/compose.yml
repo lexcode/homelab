@@ -6,7 +6,7 @@
 
 services:
   asknavidrome:
-    image: ghcr.io/rosskouk/asknavidrome:${ASKNAVIDROME_IMAGE_TAG:-v0.10}
+    image: ghcr.io/rosskouk/asknavidrome:${ASKNAVIDROME_IMAGE_TAG:-latest}
     container_name: asknavidrome
     restart: unless-stopped
     security_opt:

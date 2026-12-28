@@ -81,8 +81,9 @@ sends it to Octo, but on the LAN it reaches Kima.
 ## Operations
 
 There is no persistent data: the queue is held in memory and lost on restart. Keep a copy of
-`.env` somewhere private. To update, change `ASKNAVIDROME_IMAGE_TAG`, then
-`docker compose pull && docker compose up -d`.
+`.env` somewhere private. The image floats on `latest`: update with
+`docker compose pull && docker compose up -d`. To pin or roll back, set
+`ASKNAVIDROME_IMAGE_TAG` in `.env` to a release such as `v0.10`.
 
 To start at boot (the unit assumes the repository is at `/home/lexcode/git/homelab`):
 
