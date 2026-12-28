@@ -7,7 +7,7 @@ Two ingress paths feed into Traefik:
 - **Cloudflare Tunnel** for most hostnames (admin UIs, dashboards, low-bandwidth apps).
 - **Tailscale Funnel** for a single public hostname that should **bypass Cloudflare's network** — typically a media server, since Cloudflare's [Self-Serve Subscription Agreement §2.8](https://www.cloudflare.com/terms/) prohibits using the Cloudflare proxy to serve video.
 
-**Networks:** Traefik joins `servarrnetwork`, `analyticsnetwork`, `monitoringnetwork`, `documentsnetwork`, `terminalnetwork`, `homepagenetwork`, `managementnetwork`, `adguardnetwork`, `notificationsnetwork`, `teslamatenetwork`, `n8nnetwork`, `n8n-sandbox-network`, `audiobookshelfnetwork`, and `homeassistantnetwork` as `external: true` networks. Those networks must already exist — start the corresponding stacks once before bringing up the proxy stack, or use the [`systemd/`](../systemd/) units (see the root [README.md](../README.md#boot-with-systemd-optional)) so `proxy.service` starts after the other stacks. The separate `resonarrnetwork` is owned by this stack, so proxy startup creates it even when Resonarr is not deployed; Resonarr then joins it as an external network.
+**Networks:** Traefik joins `servarrnetwork`, `analyticsnetwork`, `monitoringnetwork`, `documentsnetwork`, `terminalnetwork`, `homepagenetwork`, `managementnetwork`, `adguardnetwork`, `notificationsnetwork`, `teslamatenetwork`, `n8nnetwork`, `n8n-sandbox-network`, and `audiobookshelfnetwork` as `external: true` networks. Those networks must already exist — start the corresponding stacks once before bringing up the proxy stack, or use the [`systemd/`](../systemd/) units (see the root [README.md](../README.md#boot-with-systemd-optional)) so `proxy.service` starts after the other stacks. The separate `resonarrnetwork` is owned by this stack, so proxy startup creates it even when Resonarr is not deployed; Resonarr then joins it as an external network.
 
 ## Routing model
 
@@ -27,6 +27,8 @@ Traefik discovers routes two ways, matching where the backend actually lives (a 
   ```
 
   If the backend runs with `network_mode: service:vpn` (or any other shared-namespace sidecar pattern) it has no network attachment of its own — put the labels on the container that actually owns the network attachment instead (see `vpn` in `media/compose.yml`, which carries the router labels for both `prowlarr` and `qbittorrent`, each declaring its own `loadbalancer.server.port` explicitly).
+
+  A backend with `network_mode: host` (`home-assistant/`) takes the same labels and needs no shared network: Traefik reaches it at `host.docker.internal`, mapped to the host by `extra_hosts` on the `traefik` service.
 
 - **External-routed backends** — a device or host with no Docker Compose stack in this repo (a NAS, a router, another machine on the LAN). Add a static entry to [`config/traefik/dynamic/external.yml`](./config/traefik/dynamic/external.yml) instead — Traefik's file provider watches that directory and reloads on change, no restart needed.
 

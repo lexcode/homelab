@@ -6,28 +6,26 @@ Cloudflare Tunnel hostname; do not add one.
 
 This is the upstream **Container** install: add-ons (apps) are not available.
 
-## Networking trade-off
+## Host networking
 
-Upstream's example uses `network_mode: host` and `privileged: true`. This stack uses its own
-bridge network (`homeassistantnetwork`) and neither, so:
+The container uses `network_mode: host`, as upstream does, because mDNS/SSDP device discovery
+does not cross a Docker bridge. It is **not** `privileged`.
 
-- **mDNS/SSDP auto-discovery does not work.** Add devices by IP address where the integration
-  allows it. Integrations that depend on discovery or multicast (for example HomeKit,
-  Matter, some casting devices) will not work.
+- It shares the host's network, so it can reach services bound to the host's loopback, and it
+  listens on port `8123` on every host interface.
+- Traefik reaches it through `host.docker.internal` (`extra_hosts` in `proxy/compose.yml`).
 - **Bluetooth and USB radios (Zigbee, Z-Wave) are not passed through.** They need `devices:`
   mappings, or a `/run/dbus` mount for Bluetooth.
-
-If you need discovery, switching to host networking also changes how Traefik reaches the
-container and the trusted proxy address.
+- **Matter** also needs a separate Matter Server container, which this stack does not include.
 
 ## Prerequisites
 
 - Docker Engine 23.0.0 or later and Docker Compose v2 (Docker Desktop is not supported
   upstream)
 - LAN DNS resolving `*.lexcode.dev` to the Traefik host
-- The [`proxy/`](../proxy/README.md) stack started **after** this one, so Traefik can join
-  `homeassistantnetwork`
+- The [`proxy/`](../proxy/README.md) stack (re)created with its `host.docker.internal` entry
 - Host port `8123` free
+- If the host runs a firewall, containers allowed to reach port `8123`
 
 ## First deployment
 
@@ -43,7 +41,7 @@ container and the trusted proxy address.
    (`<jemalloc>: Unsupported system page size`). If the result is not `4096`, set
    `DISABLE_JEMALLOC=true` in `.env`.
 
-3. **Start this stack before (re)creating the proxy**, which needs `homeassistantnetwork`:
+3. **Start this stack and recreate the proxy:**
 
    ```bash
    docker compose up -d
@@ -53,20 +51,21 @@ container and the trusted proxy address.
 4. **Onboard on the direct port**, `http://<host-lan-ip>:8123`, and create the owner account.
 
 5. **Trust the proxy.** In **Settings > System > Network > HTTP server**, turn on **Trust
-   X-Forwarded-For** and add `172.39.11.0/24` (your `HOME_ASSISTANT_SUBNET`) to **Trusted
-   proxies**. Home Assistant restarts; sign in and confirm within 5 minutes or it reverts.
-   This is a UI setting since 2026.8 — do not add an `http:` block to `configuration.yaml`.
+   X-Forwarded-For** and add `172.16.0.0/12` and `172.39.0.0/16` (Docker's default range and
+   this repo's pinned subnets) to **Trusted proxies**. Home Assistant restarts; sign in and
+   confirm within 5 minutes or it reverts. This is a UI setting since 2026.8 — do not add an
+   `http:` block to `configuration.yaml`. These ranges let any container forge a client IP;
+   to narrow them, use the subnet of the address Traefik connects from.
 
 6. Open `https://home.lexcode.dev`.
 
 ## Ports and data
 
-| Item         | Value                                             |
-| ------------ | ------------------------------------------------- |
-| Host port    | `8123` (`HOME_ASSISTANT_PORT`), plain HTTP on LAN |
-| Route        | `https://home.lexcode.dev`                        |
-| Config + DB  | `./data/config` → `/config` (not committed)       |
-| Bridge       | `172.39.11.0/24` (`HOME_ASSISTANT_SUBNET`)        |
+| Item         | Value                                       |
+| ------------ | ------------------------------------------- |
+| Host port    | `8123`, plain HTTP on the LAN               |
+| Route        | `https://home.lexcode.dev`                  |
+| Config + DB  | `./data/config` → `/config` (not committed) |
 
 ## Backup and updates
 
@@ -93,7 +92,7 @@ The image floats on `stable`. Back up first, then `docker compose pull && docker
 ## Boot with systemd (optional)
 
 ```bash
-sudo cp ../systemd/home-assistant.service ../systemd/proxy.service /etc/systemd/system/
+sudo cp ../systemd/home-assistant.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now home-assistant.service
 ```
@@ -115,10 +114,10 @@ docker compose logs -f homeassistant
 
 | Symptom | Cause / fix |
 | --- | --- |
-| `400 Bad Request` at `home.lexcode.dev`, direct port works | The proxy is not trusted. Do step 5; the log names the rejected address. |
-| Traefik returns `502` / `404` | The container is not running, or `proxy/` has not joined `homeassistantnetwork`. |
+| `400 Bad Request` at `home.lexcode.dev`, direct port works | The proxy is not trusted. Do step 5; if it persists, add the subnet of the address the log names. |
+| Traefik returns `502` / `404` | The container is not running, `proxy/` was not recreated, or a firewall blocks containers from port `8123`. |
 | `<jemalloc>: Unsupported system page size` | Set `DISABLE_JEMALLOC=true` in `.env`, then `docker compose up -d`. |
-| Devices are not discovered | Expected on a bridge network; see [Networking trade-off](#networking-trade-off). |
+| Devices are not discovered | Check the device is on the same LAN segment as the host; discovery does not cross VLANs. |
 
 ## Homepage
 

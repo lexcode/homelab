@@ -1,16 +1,8 @@
 # Home Assistant — home automation (Container install: no add-ons).
-# Traefik routes https://home.lexcode.dev to it over homeassistantnetwork (LAN only).
+# Traefik routes https://home.lexcode.dev to it (LAN only).
 # Upstream: https://www.home-assistant.io/installation/linux
 #
-# Upstream's example uses network_mode: host and privileged: true. This stack uses a bridge
-# network and neither, so mDNS/SSDP device discovery does not work — see README.md.
-
-networks:
-  homeassistantnetwork:
-    name: homeassistantnetwork
-    ipam:
-      config:
-        - subnet: ${HOME_ASSISTANT_SUBNET:-172.39.11.0/24}
+# Host networking so mDNS/SSDP device discovery works. Not privileged. See README.md.
 
 services:
   homeassistant:
@@ -25,9 +17,7 @@ services:
       TZ: ${TZ:-Europe/Dublin}
       # No value on purpose: passed through only when set, because any value disables jemalloc.
       DISABLE_JEMALLOC:
-    ports:
-      # Needed for first-run setup: proxied requests are refused until HA trusts the proxy.
-      - "${HOME_ASSISTANT_PORT:-8123}:8123"
+    network_mode: host
     volumes:
       - ./data/config:/config
     labels:
@@ -36,5 +26,3 @@ services:
       - traefik.http.routers.homeassistant.entrypoints=websecure
       - traefik.http.routers.homeassistant.tls.certresolver=letsencrypt
       - traefik.http.services.homeassistant.loadbalancer.server.port=8123
-    networks:
-      - homeassistantnetwork

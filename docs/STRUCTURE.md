@@ -99,9 +99,9 @@ there is no Cloudflare Tunnel hostname.
 
 ```text
 home-assistant/
-├── compose.yml               # Home Assistant, homeassistantnetwork, Traefik labels
-├── .env.example              # Time zone, host port, bridge subnet
-├── README.md                 # Proxy trust setup, discovery limits, backups
+├── compose.yml               # Home Assistant (host networking), Traefik labels
+├── .env.example              # Time zone, optional jemalloc switch
+├── README.md                 # Proxy trust setup, host networking, backups
 └── data/
     └── config/               # Accounts, secrets, history database (not committed)
 ```

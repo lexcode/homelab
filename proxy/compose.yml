@@ -123,6 +123,9 @@ services:
       - "80:80"
       - "443:443"
       - "127.0.0.1:8091:8091"
+    # How the Docker provider reaches host-networked backends (home-assistant/).
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./data/traefik/letsencrypt:/letsencrypt
@@ -171,7 +174,6 @@ services:
       n8nnetwork:
       n8n-sandbox-network:
       audiobookshelfnetwork:
-      homeassistantnetwork:
 
   # Web UI for Traefik's file-provider routes (https://traefik-manager.xyzlab.dev/docker.html),
   # LAN-only at manager.lexcode.dev — same exposure as the dashboard: not in the Cloudflare Tunnel.
@@ -250,6 +252,3 @@ networks:
   audiobookshelfnetwork:
     external: true
     name: audiobookshelfnetwork
-  homeassistantnetwork:
-    external: true
-    name: homeassistantnetwork

@@ -79,7 +79,7 @@ Each stack owns its `compose.yml`, `.env.example`, and runtime data under `./dat
 - `jq` for the read-only stack status command
 - Separate `.env` files per stack (copy from each `.env.example`)
 
-Networks are isolated by design (for example media on `172.39.0.0/24`, monitoring on `172.39.1.0/24`, analytics on `172.39.2.0/24`, AdGuard Home on `172.39.5.0/24`, management on `172.39.8.0/24`, Audiobookshelf on `172.39.10.0/24`, and Home Assistant on `172.39.11.0/24`). Adjust subnets in `.env` if they clash with your LAN or other projects.
+Networks are isolated by design (for example media on `172.39.0.0/24`, monitoring on `172.39.1.0/24`, analytics on `172.39.2.0/24`, AdGuard Home on `172.39.5.0/24`, management on `172.39.8.0/24`, and Audiobookshelf on `172.39.10.0/24`). Adjust subnets in `.env` if they clash with your LAN or other projects.
 
 ## Validate configuration
 
@@ -160,7 +160,7 @@ Do **not** add `audio.lexcode.dev` to Cloudflare Tunnel; it is intentionally ava
 
 ## Home Assistant
 
-See **[home-assistant/README.md](home-assistant/README.md)** for the LAN-only `home.lexcode.dev` route, first-run proxy trust setup, and the device discovery limits of bridge networking.
+See **[home-assistant/README.md](home-assistant/README.md)** for the LAN-only `home.lexcode.dev` route, first-run proxy trust setup, and why it uses host networking.
 
 Quick start:
 
