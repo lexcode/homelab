@@ -38,7 +38,8 @@ sends it to Octo, but on the LAN it reaches Kima.
 2. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask), signed
    in with the same Amazon account as the Echos:
    - **Create Skill**: custom model, provision your own hosting, start from scratch. Set the
-     locale to your Echo's language.
+     locale to your Echo's language. Upstream's voice samples are English only: for another
+     language, translate them.
    - **JSON Editor**: paste upstream's
      [`alexa.json`](https://github.com/rosskouk/asknavidrome/blob/main/alexa.json). Change
      `invocationName` if you do not want "navisonic". Add your playlist names to the
@@ -60,7 +61,9 @@ sends it to Octo, but on the LAN it reaches Kima.
    docker compose logs asknavidrome
    ```
 
-   The app exits at startup if it cannot reach the music server.
+   The app does **not** exit if it cannot reach the music server: with a wrong URL or
+   password it still reports ready and healthy. Check the log shows
+   `Successfully connected to Navidrome` (needs `NAVI_DEBUG` 1 or higher).
 5. In the Cloudflare Zero Trust dashboard, add the tunnel public hostname
    `alexa.lexcode.dev` with origin `http://traefik:8081`. If Cloudflare's firewall or bot
    rules block Amazon, add a skip rule for this hostname.
@@ -77,6 +80,9 @@ sends it to Octo, but on the LAN it reaches Kima.
 3. If Alexa answers but nothing plays, the Echo cannot use the stream: check `NAVI_URL`
    resolves for it, and that the file format is one
    [Alexa supports](https://developer.amazon.com/en-US/docs/alexa/custom-skills/audioplayer-interface-reference.html#audio-stream-requirements).
+   The skill does not ask for transcoding, so FLAC files will likely not play. Untested
+   fix: after the first request, set MP3 transcoding for the `AskNavidrome` player in
+   Navidrome.
 
 ## Operations
 

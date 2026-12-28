@@ -4,7 +4,7 @@ One unit per Docker Compose stack, matching the directory layout under this repo
 
 `teslamate.service` creates `teslamatenetwork`; `n8n.service` creates `n8nnetwork`. `audiobookshelf.service` creates `audiobookshelfnetwork`. `dns.service` creates `adguardnetwork` and `notifications.service` creates `notificationsnetwork`, both imported by proxy. `proxy.service` starts after all of them so Traefik can join those external networks. `n8n.service` is ordered after `teslamate.service` because n8n imports `teslamatenetwork`.
 
-`n8n.service` creates `n8n-sandbox-network` and `n8n-sandbox.service` consumes it as an external network, so `n8n-sandbox.service` is ordered `After=n8n.service`. That keeps n8n startable on its own, mirroring how `proxy.service` owns `resonarrnetwork`. `n8n-sandbox.service` hosts the n8n Assistant code-execution sandbox and contains no editor of its own — see [`n8n-sandbox/README.md`](../n8n-sandbox/README.md).
+`n8n.service` creates `n8n-sandbox-network` and `n8n-sandbox.service` consumes it as an external network, so `n8n-sandbox.service` is ordered `After=n8n.service`. That keeps n8n startable on its own, mirroring how `proxy.service` owns `resonarrnetwork`. `proxy.service` also creates `asknavidromenetwork`, so `asknavidrome.service` is ordered after it, like `resonarr.service`. `n8n-sandbox.service` hosts the n8n Assistant code-execution sandbox and contains no editor of its own — see [`n8n-sandbox/README.md`](../n8n-sandbox/README.md).
 
 Unit state deliberately does not mirror container state. An active unit means
 Compose orchestration succeeded; it does not mean every container is still

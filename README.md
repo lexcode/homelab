@@ -391,12 +391,12 @@ ordered *after* another stack's unit (`After=n8n.service`) rather than before
 n8n imports `teslamatenetwork`.
 
 Cross-stack ordering is encoded in `proxy.service`, `n8n.service`,
-`n8n-sandbox.service`, and `resonarr.service`; other units only need
+`n8n-sandbox.service`, `resonarr.service`, and `asknavidrome.service`; other units only need
 `After=docker.service` and `Requires=docker.service`.
 `tests/systemd_order_test.sh` checks that every unit is ordered after the
 stacks whose networks it imports as `external: true`.
 
-**`Requires=` vs `After=`:** Other stacks do not use `Requires=` on each other so one failing service does not block Docker or unrelated stacks. Only `proxy` needs strict ordering relative to the stacks whose networks it imports.
+**`Requires=` vs `After=`:** Other stacks do not use `Requires=` on each other so one failing service does not block Docker or unrelated stacks. Only `proxy` needs strict ordering relative to the stacks whose networks it imports, and `resonarr` and `asknavidrome` require `proxy.service`, which owns their networks.
 
 ## Secrets and git
 
