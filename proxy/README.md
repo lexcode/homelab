@@ -108,6 +108,8 @@ Because **cloudflared runs in Docker** in this stack (same Compose file as Traef
 
 If you ever run **cloudflared on the host** instead, then `http://127.0.0.1:80` can reach Traefik via the published host port `80`.
 
+AskNavidrome needs the hostname `alexa.lexcode.dev` with origin `http://traefik:8081` (not yet created; see [asknavidrome/README.md](../asknavidrome/README.md)).
+
 ### Dashboard-managed routes (not in this repo)
 
 Some tunnel hostnames are defined only in the Cloudflare Zero Trust dashboard; `cloudflared` runs with a token and no config mount, so nothing in version control declares them. Record each one here so the ingress map is complete.
@@ -115,8 +117,6 @@ Some tunnel hostnames are defined only in the Cloudflare Zero Trust dashboard; `
 | Hostname | Tunnel origin | Notes |
 |---|---|---|
 | `music.lexcode.dev` | `http://192.168.0.149:5274` (Octo on Unraid, direct) | Bypasses Traefik. Publicly reachable through Cloudflare, so any access policy or WAF rule is managed in Cloudflare, not here. On the LAN the same name resolves through the `*.lexcode.dev` wildcard to Traefik's `kima` router in `external.yml`, which points at Kima (`:3030`), not Octo. |
-
-AskNavidrome needs the hostname `alexa.lexcode.dev` with origin `http://traefik:8081` (not yet created; see [asknavidrome/README.md](../asknavidrome/README.md)).
 
 Because these routes skip Traefik, none of its middlewares or path rules apply. When adding or changing a dashboard-managed hostname, update this table, and check that Cloudflare itself restricts anything sensitive (Octo's `/admin` and `/api/admin`).
 

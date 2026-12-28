@@ -262,7 +262,7 @@
         # No `server: docker` status (it runs on Unraid) and no Homepage widget.
     - AskNavidrome:
         href: "{{HOMEPAGE_VAR_ASKNAVIDROME_URL}}"
-        icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/amazon-alexa.svg
+        icon: https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/alexa.svg
         description: Alexa skill for the music library
         server: docker
         container: asknavidrome

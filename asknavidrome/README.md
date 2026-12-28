@@ -25,8 +25,8 @@ Echos do not appear as speakers in music apps.
 ## Music server address
 
 `NAVI_URL` is used by this container **and** handed to the Echo to stream from. The default,
-`https://octo.lexcode.dev`, is LAN only, so both must use LAN DNS. Upstream says the server
-must be public; whether a LAN-only name works with your Echo is the first thing to test.
+`https://octo.lexcode.dev`, is LAN only, so both must resolve it and reach it on the LAN.
+Upstream says the server must be public; whether a LAN-only name works with your Echo is the first thing to test.
 
 Do not use `music.lexcode.dev` without reading
 [proxy/README.md](../proxy/README.md#dashboard-managed-routes-not-in-this-repo): the tunnel
@@ -45,7 +45,8 @@ sends it to Octo, but on the LAN it reaches Kima.
      `playlist_names` slot type if you want to play playlists. Save.
    - **Interfaces**: enable **Audio Player**.
    - Copy the **Skill ID**.
-3. Recreate the proxy, which creates `asknavidromenetwork`:
+3. Recreate the proxy, which creates `asknavidromenetwork`. This briefly interrupts every
+   routed service:
 
    ```bash
    cd ../proxy && docker compose up -d
