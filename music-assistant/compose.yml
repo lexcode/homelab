@@ -6,7 +6,7 @@
 
 services:
   music-assistant:
-    image: ghcr.io/music-assistant/server:${MUSIC_ASSISTANT_IMAGE_TAG:-2.11.3}
+    image: ghcr.io/music-assistant/server:${MUSIC_ASSISTANT_IMAGE_TAG:-latest}
     container_name: music-assistant
     restart: unless-stopped
     # Lets the SQLite databases shut down cleanly.

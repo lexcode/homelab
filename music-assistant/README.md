@@ -84,8 +84,8 @@ sudo tar -xzf ~/music-assistant-YYYY-MM-DD.tar.gz
 docker compose start
 ```
 
-To update, back up, change `MUSIC_ASSISTANT_IMAGE_TAG`, then
-`docker compose pull && docker compose up -d`.
+The image floats on `latest`. Back up first, then `docker compose pull && docker compose up -d`.
+To pin or roll back, set `MUSIC_ASSISTANT_IMAGE_TAG` in `.env` to a release.
 
 To start at boot (the unit assumes the repository is at `/home/lexcode/git/homelab`):
 
