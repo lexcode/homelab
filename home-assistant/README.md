@@ -51,13 +51,20 @@ does not cross a Docker bridge. It is **not** `privileged`.
 4. **Onboard on the direct port**, `http://<host-lan-ip>:8123`, and create the owner account.
 
 5. **Trust the proxy.** In **Settings > System > Network > HTTP server**, turn on **Trust
-   X-Forwarded-For** and add `172.16.0.0/12` and `172.39.0.0/16` (Docker's default range and
-   this repo's pinned subnets) to **Trusted proxies**. Home Assistant restarts; sign in and
-   confirm within 5 minutes or it reverts. This is a UI setting since 2026.8 — do not add an
-   `http:` block to `configuration.yaml`. These ranges let any container forge a client IP;
-   to narrow them, use the subnet of the address Traefik connects from.
+   X-Forwarded-For** and add `172.39.0.0/16` (this repo's pinned subnets) to **Trusted
+   proxies**. Home Assistant restarts; sign in and confirm within 5 minutes or it reverts.
+   This is a UI setting since 2026.8 — do not add an `http:` block to `configuration.yaml`.
+   Any container in a trusted range can forge a client IP. If the log rejects an address
+   outside this range, add that address's subnet.
 
-6. Open `https://home.lexcode.dev`.
+6. **Add the Homepage link.** Set
+   `HOMEPAGE_VAR_HOME_ASSISTANT_URL=https://home.lexcode.dev` in `homepage/.env`, then:
+
+   ```bash
+   cd ../homepage && docker compose up -d
+   ```
+
+7. Open `https://home.lexcode.dev`.
 
 ## Ports and data
 
@@ -70,11 +77,12 @@ does not cross a Docker bridge. It is **not** `privileged`.
 ## Backup and updates
 
 `data/config` holds the accounts, tokens, `secrets.yaml` and the history database. Stop the
-container before copying it:
+container before copying it. The archive contains secrets, so write it outside the
+repository:
 
 ```bash
 docker compose stop
-sudo tar -czf home-assistant-$(date +%F).tar.gz data/config
+sudo tar -czf ~/home-assistant-$(date +%F).tar.gz data/config
 docker compose start
 ```
 
@@ -83,7 +91,7 @@ To restore, stop the container, move the current data aside and unpack the archi
 ```bash
 docker compose stop
 sudo mv data/config data/config.old
-sudo tar -xzf home-assistant-YYYY-MM-DD.tar.gz
+sudo tar -xzf ~/home-assistant-YYYY-MM-DD.tar.gz
 docker compose start
 ```
 

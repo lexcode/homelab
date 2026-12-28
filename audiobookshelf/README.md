@@ -124,11 +124,12 @@ Back up both local state directories together:
 The media files are separate: they live wherever the `AUDIOBOOKSHELF_*_DIR`
 paths point and are not copied by backing up this stack. Stop the container
 before copying the SQLite database, or use SQLite's online backup, so the
-snapshot is consistent:
+snapshot is consistent. The archive contains secrets, so write it outside the
+repository:
 
 ```bash
 docker compose stop audiobookshelf
-tar -czf audiobookshelf-config-$(date +%F).tar.gz data/audiobookshelf
+tar -czf ~/audiobookshelf-config-$(date +%F).tar.gz data/audiobookshelf
 docker compose start audiobookshelf
 ```
 

@@ -169,7 +169,10 @@ cd home-assistant
 cp .env.example .env
 mkdir -p data/config
 docker compose up -d
+cd ../proxy && docker compose up -d   # recreates Traefik so it can reach Home Assistant
 ```
+
+Then trust the proxy (see the stack README); until then `home.lexcode.dev` returns 400.
 
 Do **not** add `home.lexcode.dev` to Cloudflare Tunnel; it is intentionally available only through the LAN DNS and Traefik.
 
