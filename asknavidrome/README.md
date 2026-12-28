@@ -34,7 +34,9 @@ sends it to Octo, but on the LAN it reaches Kima.
 
 ## First deployment
 
-1. Create the `alexa` user in Navidrome (not an admin).
+First update the checkout on the Docker host (`git pull` on `main`).
+
+1. Create the `alexa` user in Navidrome (not an admin), with a password used nowhere else.
 2. In the [Alexa developer console](https://developer.amazon.com/alexa/console/ask), signed
    in with the same Amazon account as the Echos:
    - **Create Skill**: custom model, provision your own hosting, start from scratch. Set the
@@ -56,7 +58,8 @@ sends it to Octo, but on the LAN it reaches Kima.
 4. Start this stack, from `asknavidrome/`:
 
    ```bash
-   cp .env.example .env && chmod 600 .env   # fill it in
+   cp .env.example .env && chmod 600 .env
+   # set NAVI_SKILL_ID, NAVI_USER, NAVI_PASS (write any $ as $$)
    docker compose up -d
    docker compose logs asknavidrome
    ```
