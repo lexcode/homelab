@@ -2,9 +2,6 @@
 
 One unit per Docker Compose stack, matching the directory layout under this repo (including `management.service` for [`management/`](../management/README.md), `dns.service` for [`dns/`](../dns/README.md), and `notifications.service` for [`notifications/`](../notifications/README.md)). Each unit runs `docker compose up -d` as a oneshot service and remains active after Compose finishes, so successful activation means detached container startup completed. A 15-minute startup timeout allows initial image pulls and container recreation to finish without permitting an indefinitely stuck Compose process. Container health and restart behavior remain Docker/Compose responsibilities.
 
-`pulsearr.service` starts after `media.service` and `notifications.service`
-because its Compose stack imports the Docker networks created by those stacks.
-
 `teslamate.service` creates `teslamatenetwork`; `n8n.service` creates `n8nnetwork`. `audiobookshelf.service` creates `audiobookshelfnetwork`. `dns.service` creates `adguardnetwork` and `notifications.service` creates `notificationsnetwork`, both imported by proxy. `proxy.service` starts after all of them so Traefik can join those external networks. `n8n.service` is ordered after `teslamate.service` because n8n imports `teslamatenetwork`.
 
 `n8n.service` creates `n8n-sandbox-network` and `n8n-sandbox.service` consumes it as an external network, so `n8n-sandbox.service` is ordered `After=n8n.service`. That keeps n8n startable on its own, mirroring how `proxy.service` owns `resonarrnetwork`. `n8n-sandbox.service` hosts the n8n Assistant code-execution sandbox and contains no editor of its own — see [`n8n-sandbox/README.md`](../n8n-sandbox/README.md).
