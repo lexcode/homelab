@@ -1,0 +1,38 @@
+# Home Assistant — home automation (Container install: no add-ons).
+# Traefik routes https://home.lexcode.dev to it over homeassistantnetwork (LAN only).
+# Upstream: https://www.home-assistant.io/installation/linux
+#
+# Upstream's example uses network_mode: host and privileged: true. This stack uses a bridge
+# network and neither, so mDNS/SSDP device discovery does not work — see README.md.
+
+networks:
+  homeassistantnetwork:
+    name: homeassistantnetwork
+    ipam:
+      config:
+        - subnet: ${HOME_ASSISTANT_SUBNET:-172.39.11.0/24}
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: homeassistant
+    restart: unless-stopped
+    # Lets the SQLite recorder database shut down cleanly.
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: ${TZ:-Europe/Dublin}
+    ports:
+      # Needed for first-run setup: proxied requests are refused until HA trusts the proxy.
+      - "${HOME_ASSISTANT_PORT:-8123}:8123"
+    volumes:
+      - ./data/config:/config
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.homeassistant.rule=Host(`home.lexcode.dev`)
+      - traefik.http.routers.homeassistant.entrypoints=websecure
+      - traefik.http.routers.homeassistant.tls.certresolver=letsencrypt
+      - traefik.http.services.homeassistant.loadbalancer.server.port=8123
+    networks:
+      - homeassistantnetwork

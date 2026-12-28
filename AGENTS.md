@@ -208,6 +208,10 @@ When changing a stack, update its README if setup, configuration,
 ports, networking, storage, security, backup, recovery, or operational
 behavior changes.
 
+Every new externally routed service also gets a Homepage card
+(`homepage/data/homepage/config/services.yaml`, plus its `HOMEPAGE_VAR_*` in
+`homepage/compose.yml` and `homepage/.env.example`).
+
 Update other documentation when relevant:
 
 - `README.md` — repository overview and operational entry points.

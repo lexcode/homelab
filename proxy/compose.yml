@@ -171,6 +171,7 @@ services:
       n8nnetwork:
       n8n-sandbox-network:
       audiobookshelfnetwork:
+      homeassistantnetwork:
 
   # Web UI for Traefik's file-provider routes (https://traefik-manager.xyzlab.dev/docker.html),
   # LAN-only at manager.lexcode.dev — same exposure as the dashboard: not in the Cloudflare Tunnel.
@@ -249,3 +250,6 @@ networks:
   audiobookshelfnetwork:
     external: true
     name: audiobookshelfnetwork
+  homeassistantnetwork:
+    external: true
+    name: homeassistantnetwork

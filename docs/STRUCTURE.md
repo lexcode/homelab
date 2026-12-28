@@ -17,6 +17,7 @@ homelab/
 │   └── STRUCTURE.md          # This file
 ├── media/                    # Servarr + VPN + *arr stack
 ├── audiobookshelf/           # LAN-only audiobook and podcast server
+├── home-assistant/           # LAN-only home automation
 ├── kima/                     # Kima music server (compose here, deployed on Unraid)
 ├── octo/                     # Octo Subsonic proxy (compose here, deployed on Unraid)
 ├── documents/                # paperless-ngx, AI helpers, broker, DBs
@@ -91,6 +92,21 @@ host paths from `.env` (`/data/audiobooks`, `/data/ebooks` and
 `/data/podcasts` by default).
 Traefik routes `https://audio.lexcode.dev` to the container **LAN-only** —
 there is no Cloudflare Tunnel hostname.
+
+---
+
+## `home-assistant/`
+
+```text
+home-assistant/
+├── compose.yml               # Home Assistant, homeassistantnetwork, Traefik labels
+├── .env.example              # Time zone, host port, bridge subnet
+├── README.md                 # Proxy trust setup, discovery limits, backups
+└── data/
+    └── config/               # Accounts, secrets, history database (not committed)
+```
+
+Available only on the LAN through Traefik at `home.lexcode.dev`; it has no Cloudflare Tunnel route.
 
 ---
 
@@ -355,6 +371,7 @@ systemd/
 ├── README.md                 # Install paths, ordering (proxy After= other stacks)
 ├── media.service
 ├── audiobookshelf.service
+├── home-assistant.service
 ├── media-beets-import.service # Oneshot: beet.sh import-auto (quiet-mode inbox import)
 ├── media-beets-import.timer  # Hourly trigger for the above; opt-in, not stack boot
 ├── documents.service
