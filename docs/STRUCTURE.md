@@ -27,7 +27,6 @@ homelab/
 ├── homepage/                 # Homepage dashboard + docker socket proxy
 ├── notifications/            # Gotify, iGotify assistant, changedetection.io
 ├── resonarr/                 # Resonarr API and persistent download worker
-├── pulsearr/                 # Netflix IE acquisition feed, Postgres, backups
 ├── teslamate/                # LAN-only TeslaMate + Grafana, Postgres, Mosquitto, backups
 ├── n8n/                      # LAN-only n8n workflow automation (SQLite)
 ├── n8n-sandbox/              # n8n Assistant code-execution sandbox (privileged runner)
@@ -202,20 +201,6 @@ notifications/
 
 ---
 
-## `pulsearr/`
-
-```text
-pulsearr/
-├── compose.yml               # API, worker, Postgres, and daily backups
-├── .env.example
-├── README.md                 # Setup, verification, backup, and recovery
-└── data/                     # Not committed
-    ├── database/
-    └── db_dumps/
-```
-
----
-
 ## `teslamate/`
 
 ```text
@@ -379,7 +364,6 @@ systemd/
 ├── analytics.service
 ├── homepage.service
 ├── notifications.service
-├── pulsearr.service
 ├── teslamate.service
 ├── n8n-sandbox.service     # Joins n8n-sandbox-network; ordered after n8n.service
 ├── n8n.service

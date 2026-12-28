@@ -25,7 +25,6 @@ flowchart TB
             notifications["notifications/"]
             dns["dns/"]
             aimemory["ai-memory/"]
-            pulsearr["pulsearr/"]
             resonarr["resonarr/"]
             teslamate["teslamate/"]
             n8n["n8n/"]
@@ -61,7 +60,6 @@ See **[docs/STRUCTURE.md](docs/STRUCTURE.md)** for a directory tree of the whole
 | [`analytics/`](analytics/)   | [Your Spotify](https://github.com/Yooooomi/your_spotify) self-hosted Spotify listening statistics — see **[analytics/README.md](analytics/README.md)**.                             |
 | [`homepage/`](homepage/)     | [Homepage](https://gethomepage.dev) self-hosted dashboard with service widgets and Docker integration — see **[homepage/README.md](homepage/README.md)**.                           |
 | [`notifications/`](notifications/) | [Gotify](https://gotify.net/) plus optional [iGotify assistant](https://github.com/androidseb25/iGotify-Notification-Assistent) for iOS push, and [changedetection.io](https://github.com/dgtlmoon/changedetection.io) for web-page change monitoring — see **[notifications/README.md](notifications/README.md)**. |
-| [`pulsearr/`](pulsearr/)     | Pulsearr API, worker, PostgreSQL, and backups — see **[pulsearr/README.md](pulsearr/README.md)**. |
 | [`teslamate/`](teslamate/)   | LAN-only Tesla vehicle telemetry, Grafana dashboards, PostgreSQL, Mosquitto, and backups — see **[teslamate/README.md](teslamate/README.md)**. |
 | [`n8n/`](n8n/)               | LAN-only [n8n](https://n8n.io/) workflow automation with SQLite storage — see **[n8n/README.md](n8n/README.md)**. |
 | [`n8n-sandbox/`](n8n-sandbox/) | Code-execution sandbox for n8n Assistant: sandbox-api, privileged Docker-in-Docker runner, and bundled SearXNG (`n8n-searxng.lexcode.dev`; sandbox API at `n8n-sandbox-api.lexcode.dev`) — see **[n8n-sandbox/README.md](n8n-sandbox/README.md)**. |
@@ -337,7 +335,7 @@ profile.
 ```bash
 sudo cp systemd/*.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now media.service audiobookshelf.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service pulsearr.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service
+sudo systemctl enable --now media.service audiobookshelf.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service
 ```
 
 `n8n-sandbox.service` is optional: enable it only when n8n Assistant's sandbox is in use. It is ordered after `n8n.service`, because n8n owns `n8n-sandbox-network`.
@@ -359,10 +357,6 @@ one of these units runs `docker compose down` before starting it again.
 
 **Why `proxy.service` lists other stacks in `After=`:** The proxy stack includes [Traefik](https://doc.traefik.io/traefik/) joined to **external** Docker networks (`servarrnetwork`, `documentsnetwork`, etc.). Those networks are created when each respective `docker compose` stack starts. If `proxy.service` runs first, Compose fails with “network … not found.” The producer units use oneshot activation, so their `After=` ordering holds proxy startup until each `docker compose up -d` command has completed and created its network.
 
-`pulsearr.service` similarly starts after `media.service` and
-`notifications.service`, whose external networks it imports. It has no public
-proxy or Tailscale Funnel route; access is LAN-only plus the private tailnet.
-
 `teslamate.service` creates `teslamatenetwork`, so `proxy.service` starts after
 it. TeslaMate is routed at `tesla.lexcode.dev` only on the LAN and deliberately
 has no Cloudflare Tunnel hostname. `n8n.service` creates `n8nnetwork` and
@@ -374,9 +368,9 @@ ordered *after* another stack's unit (`After=n8n.service`) rather than before
 `proxy.service`. `n8n.service` in turn starts after `teslamate.service`, because
 n8n imports `teslamatenetwork`.
 
-Cross-stack ordering is encoded in `proxy.service`, `pulsearr.service`,
-`n8n.service`, `n8n-sandbox.service`, and `resonarr.service`; other units only
-need `After=docker.service` and `Requires=docker.service`.
+Cross-stack ordering is encoded in `proxy.service`, `n8n.service`,
+`n8n-sandbox.service`, and `resonarr.service`; other units only need
+`After=docker.service` and `Requires=docker.service`.
 `tests/systemd_order_test.sh` checks that every unit is ordered after the
 stacks whose networks it imports as `external: true`.
 
@@ -384,6 +378,6 @@ stacks whose networks it imports as `external: true`.
 
 ## Secrets and git
 
-Do not commit real `.env` files or credentials. Never put tunnel tokens, API keys, or passwords in `compose.yml` comments. Runtime database and agent state under `media/data`, `documents/data`, `monitoring/data`, `management/data`, `terminal/data`, `analytics/data`, `notifications/data`, `pulsearr/data`, `teslamate/data`, `n8n/data`, `n8n-sandbox/data`, `dns/data`, `ai-memory/data`, and similar paths are intended to stay local.
+Do not commit real `.env` files or credentials. Never put tunnel tokens, API keys, or passwords in `compose.yml` comments. Runtime database and agent state under `media/data`, `documents/data`, `monitoring/data`, `management/data`, `terminal/data`, `analytics/data`, `notifications/data`, `teslamate/data`, `n8n/data`, `n8n-sandbox/data`, `dns/data`, `ai-memory/data`, and similar paths are intended to stay local.
 
 `.cursor/` is listed in `.gitignore` so editor-specific rules stay on your machine and are not shared via the repo; remove that line if you intentionally want to version Cursor project config.
