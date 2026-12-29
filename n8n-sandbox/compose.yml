@@ -70,10 +70,11 @@ services:
       - ./data/tls:/tls:ro
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
       retries: 5
-      start_period: 15s
+      start_period: 60s
+      start_interval: 5s
     labels:
       - traefik.enable=true
       # LAN-only, like every other route here: websecure + no `cloudflare` entrypoint
