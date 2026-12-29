@@ -621,6 +621,9 @@ services:
       # the Pi is short of it) and scanned with two workers instead of one per core.
       - SLSKD_SHARE_CACHE_STORAGE_MODE=Disk
       - SLSKD_SHARE_CACHE_WORKERS=2
+      # Rescan every 1440 minutes (daily). Without this a restart reloads the old index and
+      # new music is never shared.
+      - SLSKD_SHARE_CACHE_RETENTION=1440
     volumes:
       # slskd.yml plus the SQLite databases behind searches and transfers. Must stay on
       # local disk: upstream lists copy-on-write filesystems and SMB/NFS app directories
