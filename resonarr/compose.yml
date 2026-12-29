@@ -24,10 +24,11 @@ services:
       - traefik.http.services.resonarr.loadbalancer.server.port=3000
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 10s
+      interval: 30s
       timeout: 3s
       retries: 6
-      start_period: 15s
+      start_period: 60s
+      start_interval: 5s
 
   worker:
     image: ${RESONARR_IMAGE:?Set RESONARR_IMAGE in resonarr/.env}

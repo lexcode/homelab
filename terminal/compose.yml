@@ -1,5 +1,6 @@
 services:
   atuin:
+    init: true
     container_name: atuin
     restart: always
     image: ghcr.io/atuinsh/atuin:latest
@@ -33,10 +34,11 @@ services:
           "CMD-SHELL",
           'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"',
         ]
-      interval: 10s
+      interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 60s
+      start_interval: 5s
     networks:
       - terminalnetwork
     volumes: # PG 18+: mount parent dir (cluster lives in .../18/docker). See postgres Docker README.
@@ -48,6 +50,7 @@ services:
 
   # Backup service for atuin database
   backup:
+    init: true
     container_name: atuin_db_dumper
     image: prodrigestivill/postgres-backup-local
     restart: unless-stopped

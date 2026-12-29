@@ -57,14 +57,16 @@ services:
       - ./data/postgresql-paperless-ngx:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
-      interval: 10s
+      interval: 30s
       timeout: 5s
       retries: 6
-      start_period: 20s
+      start_period: 60s
+      start_interval: 5s
 
   # Daily compressed pg_dump of the paperless-ngx database, same image and
   # retention scheme as teslamate/. Only the variables it needs are passed.
   postgresql-paperless-ngx-backup:
+    init: true
     image: prodrigestivill/postgres-backup-local:latest
     container_name: postgresql-paperless-ngx-backup
     restart: unless-stopped
@@ -88,6 +90,7 @@ services:
 
   # paperless-ai service
   paperless-ai:
+    init: true
     container_name: paperless-ai
     image: clusterzx/paperless-ai:latest
     restart: unless-stopped

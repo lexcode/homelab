@@ -225,6 +225,9 @@ services:
     restart: always
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      # The image checks every 10s.
+      interval: 30s
 
   sonarr:
     <<: *arr-dns
@@ -401,6 +404,7 @@ services:
         ipv4_address: ${BAZARR_IP:-172.39.0.6}
 
   seerr:
+    init: true
     <<: *arr-dns
     container_name: seerr
     image: ghcr.io/seerr-team/seerr:latest
