@@ -116,6 +116,9 @@ Before changing a stack, understand:
   certificates, or other credentials.
 - Never put secrets in Compose comments, documentation, command examples,
   logs, or generated reports.
+- Never print a live config, settings or `.env` file, or a container's
+  environment. List key names first, then print only the named non-secret
+  values; filtering secrets out of a full dump misses some.
 - Update `.env.example` when adding, removing, or renaming environment
   variables. Use safe placeholder values.
 - Do not weaken authentication, TLS, network isolation, or access controls
