@@ -34,7 +34,7 @@ services:
       - ./data/gotify:/app/data
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:80/health"]
-      interval: 30s
+      interval: 60s
       timeout: 3s
       retries: 5
       start_period: 60s
@@ -67,7 +67,7 @@ services:
     healthcheck:
       # App uses UsePathBase("/api"); /Version without prefix returns 404 on current builds.
       test: ["CMD", "curl", "-f", "http://localhost:8080/api/Version"]
-      interval: 30s
+      interval: 60s
       timeout: 3s
       retries: 5
       start_period: 10s

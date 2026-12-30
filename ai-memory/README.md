@@ -75,7 +75,7 @@ a provider, add its supported variables and credentials to the service
 environment as described in the
 [upstream provider documentation](https://github.com/akitaonrails/ai-memory#llm-providers).
 
-The service intentionally has no container healthcheck because the published image is not guaranteed to contain an HTTP probe utility. Repository status reports it as `no-healthcheck`.
+The container healthcheck comes from the published image; `compose.yml` only slows its interval to 60s.
 
 The repository-root `.ai-memory.toml` declares the `workspace` and `project` scope that the ai-memory MCP server uses for this checkout. It is committed so every machine resolves the same memory scope; it contains no credentials.
 
