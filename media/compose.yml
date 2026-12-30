@@ -227,7 +227,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     healthcheck:
       # The image checks every 10s.
-      interval: 30s
+      interval: 60s
 
   sonarr:
     <<: *arr-dns
@@ -415,9 +415,10 @@ services:
       - TZ=${TZ}
     healthcheck:
       test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/status || exit 1
-      start_period: 20s
+      start_period: 60s
+      start_interval: 5s
       timeout: 3s
-      interval: 15s
+      interval: 60s
       retries: 3
     restart: unless-stopped
     volumes:
@@ -504,9 +505,10 @@ services:
       - traefik.http.services.maintainerr.loadbalancer.server.port=6246
     healthcheck:
       test: ['CMD', '/opt/app/healthcheck.sh']
-      interval: 30s
+      interval: 60s
       timeout: 5s
-      start_period: 40s
+      start_period: 60s
+      start_interval: 5s
       retries: 3
     networks:
       servarrnetwork:

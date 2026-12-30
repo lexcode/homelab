@@ -3,6 +3,8 @@ services:
     container_name: ai-memory
     image: akitaonrails/ai-memory:latest
     restart: unless-stopped
+    healthcheck:
+      interval: 60s
     ports:
       # Expose on the LAN so desktop clients can connect.
       # Restrict access with the bearer token below.
