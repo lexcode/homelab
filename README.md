@@ -27,6 +27,7 @@ flowchart TB
             dns["dns/"]
             aimemory["ai-memory/"]
             resonarr["resonarr/"]
+            asknavidrome["asknavidrome/"]
             teslamate["teslamate/"]
             n8n["n8n/"]
             n8nsandbox["n8n-sandbox/"]
@@ -55,6 +56,7 @@ See **[docs/STRUCTURE.md](docs/STRUCTURE.md)** for a directory tree of the whole
 | [`home-assistant/`](home-assistant/) | LAN-only [Home Assistant](https://www.home-assistant.io/) home automation at `home.lexcode.dev` — see **[home-assistant/README.md](home-assistant/README.md)**. |
 | [`kima/`](kima/)             | [Kima](https://github.com/Chevron7Locked/kima-hub) music server, deployed on the Unraid host (compose lives here, runs there) — see **[kima/README.md](kima/README.md)**. |
 | [`octo/`](octo/) | [Octo](https://github.com/winters27/octo) Subsonic proxy in front of the existing Navidrome, deployed on the Unraid host and routed LAN-only at `octo.lexcode.dev` (no Cloudflare Tunnel route) — see **[octo/README.md](octo/README.md)**. |
+| [`asknavidrome/`](asknavidrome/) | [AskNavidrome](https://github.com/rosskouk/asknavidrome) Alexa skill that plays the music library on Echo devices, **public** at `alexa.lexcode.dev` — see **[asknavidrome/README.md](asknavidrome/README.md)**. |
 | [`documents/`](documents/)   | AI-powered document management (paperless-ngx + paperless-gpt with Ollama OCR and tagging) — see **[documents/README.md](documents/README.md)**.                                    |
 | [`monitoring/`](monitoring/) | [Beszel](https://github.com/henrygd/beszel) hub plus co-located agent — see **[monitoring/README.md](monitoring/README.md)**.                                                       |
 | [`management/`](management/) | [Dockge](https://github.com/louislam/dockge) Compose stack manager with click-to-update workflows — see **[management/README.md](management/README.md)**. |
@@ -355,7 +357,7 @@ profile.
 ```bash
 sudo cp systemd/*.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now media.service audiobookshelf.service home-assistant.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service
+sudo systemctl enable --now media.service audiobookshelf.service home-assistant.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service asknavidrome.service
 ```
 
 `n8n-sandbox.service` is optional: enable it only when n8n Assistant's sandbox is in use. It is ordered after `n8n.service`, because n8n owns `n8n-sandbox-network`.
@@ -389,12 +391,12 @@ ordered *after* another stack's unit (`After=n8n.service`) rather than before
 n8n imports `teslamatenetwork`.
 
 Cross-stack ordering is encoded in `proxy.service`, `n8n.service`,
-`n8n-sandbox.service`, and `resonarr.service`; other units only need
+`n8n-sandbox.service`, `resonarr.service`, and `asknavidrome.service`; other units only need
 `After=docker.service` and `Requires=docker.service`.
 `tests/systemd_order_test.sh` checks that every unit is ordered after the
 stacks whose networks it imports as `external: true`.
 
-**`Requires=` vs `After=`:** Other stacks do not use `Requires=` on each other so one failing service does not block Docker or unrelated stacks. Only `proxy` needs strict ordering relative to the stacks whose networks it imports.
+**`Requires=` vs `After=`:** Other stacks do not use `Requires=` on each other so one failing service does not block Docker or unrelated stacks. Only `proxy` needs strict ordering relative to the stacks whose networks it imports, and `resonarr` and `asknavidrome` require `proxy.service`, which owns their networks.
 
 ## Secrets and git
 

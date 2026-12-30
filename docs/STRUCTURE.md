@@ -17,6 +17,7 @@ homelab/
 │   └── STRUCTURE.md          # This file
 ├── media/                    # Servarr + VPN + *arr stack
 ├── audiobookshelf/           # LAN-only audiobook and podcast server
+├── asknavidrome/             # Public Alexa skill for the music library
 ├── home-assistant/           # LAN-only home automation
 ├── kima/                     # Kima music server (compose here, deployed on Unraid)
 ├── octo/                     # Octo Subsonic proxy (compose here, deployed on Unraid)
@@ -69,6 +70,20 @@ media/
 ```
 
 Host media libraries and downloads are expected under **`/data`** on the machine (bind mounts), as described in **media/README.md**.
+
+---
+
+## `asknavidrome/`
+
+```text
+asknavidrome/
+├── compose.yml               # AskNavidrome Alexa skill, Traefik labels, health check
+├── .env.example              # Skill ID, Navidrome user, server URL, hostname
+└── README.md                 # Public exposure, Alexa console setup, checks
+```
+
+Reachable from the internet at `alexa.lexcode.dev` through the Cloudflare Tunnel.
+No persistent data.
 
 ---
 
@@ -387,6 +402,7 @@ systemd/
 ├── dns.service
 ├── ai-memory.service
 ├── resonarr.service
+├── asknavidrome.service      # Ordered after proxy.service, which owns its network
 └── proxy.service
 ```
 
