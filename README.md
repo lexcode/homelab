@@ -1,6 +1,6 @@
 # Homelab
 
-Personal infrastructure-as-code for Docker Compose stacks: media automation, a self-hosted audiobook and podcast server, a self-hosted music server (Kima, on the Unraid host), document management, shell history sync, shared coding-agent memory, lightweight host monitoring, container management, analytics, a Netflix IE acquisition feed, workflow automation (n8n), push notifications (Gotify and optional iGotify assistant for iOS), web-change monitoring (changedetection.io), home automation (Home Assistant), DNS-level ad blocking, and a self-hosted dashboard.
+Personal infrastructure-as-code for Docker Compose stacks: media automation, a self-hosted audiobook and podcast server, a self-hosted music server (Kima, on the Unraid host), document management, shell history sync, shared coding-agent memory, lightweight host monitoring, container management, analytics, a Netflix IE acquisition feed, workflow automation (n8n), push notifications (Gotify and optional iGotify assistant for iOS), web-change monitoring (changedetection.io), home automation (Home Assistant), multi-room music (Music Assistant), DNS-level ad blocking, and a self-hosted dashboard.
 
 ```mermaid
 flowchart TB
@@ -20,6 +20,7 @@ flowchart TB
             media["media/"]
             audiobookshelf["audiobookshelf/"]
             homeassistant["home-assistant/"]
+            musicassistant["music-assistant/"]
             monitoring["monitoring/"]
             management["management/"]
             terminal["terminal/"]
@@ -53,6 +54,7 @@ See **[docs/STRUCTURE.md](docs/STRUCTURE.md)** for a directory tree of the whole
 | [`media/`](media/)           | Servarr stack (qBittorrent over WireGuard PIA, Sonarr, Radarr, Lidarr, Chaptarr, Bazarr, Seerr, Prowlarr, FlareSolverr, slskd/Soulseek, SuggestArr, Beets, deunhealth) — see **[media/README.md](media/README.md)**. |
 | [`audiobookshelf/`](audiobookshelf/) | LAN-only [Audiobookshelf](https://github.com/advplyr/audiobookshelf) audiobook, ebook and podcast server on the Raspberry Pi 5 — see **[audiobookshelf/README.md](audiobookshelf/README.md)**. |
 | [`home-assistant/`](home-assistant/) | LAN-only [Home Assistant](https://www.home-assistant.io/) home automation at `home.lexcode.dev` — see **[home-assistant/README.md](home-assistant/README.md)**. |
+| [`music-assistant/`](music-assistant/) | LAN-only [Music Assistant](https://www.music-assistant.io/) for playing the library on speakers and TVs — see **[music-assistant/README.md](music-assistant/README.md)**. |
 | [`kima/`](kima/)             | [Kima](https://github.com/Chevron7Locked/kima-hub) music server, deployed on the Unraid host (compose lives here, runs there) — see **[kima/README.md](kima/README.md)**. |
 | [`octo/`](octo/) | [Octo](https://github.com/winters27/octo) Subsonic proxy in front of the existing Navidrome, deployed on the Unraid host and routed LAN-only at `octo.lexcode.dev` (no Cloudflare Tunnel route) — see **[octo/README.md](octo/README.md)**. |
 | [`documents/`](documents/)   | AI-powered document management (paperless-ngx + paperless-gpt with Ollama OCR and tagging) — see **[documents/README.md](documents/README.md)**.                                    |
@@ -175,6 +177,21 @@ cd ../proxy && docker compose up -d   # recreates Traefik so it can reach Home A
 Then trust the proxy (see the stack README); until then `home.lexcode.dev` returns 400.
 
 Do **not** add `home.lexcode.dev` to Cloudflare Tunnel; it is intentionally available only through the LAN DNS and Traefik.
+
+## Music Assistant
+
+See **[music-assistant/README.md](music-assistant/README.md)** for playing the library on speakers and TVs, and which players can sync.
+
+Quick start:
+
+```bash
+cd music-assistant
+cp .env.example .env
+mkdir -p data
+docker compose up -d
+```
+
+Do **not** add `music-assistant.lexcode.dev` to Cloudflare Tunnel; it is intentionally available only through the LAN DNS and Traefik.
 
 ## Documents
 
@@ -355,7 +372,7 @@ profile.
 ```bash
 sudo cp systemd/*.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now media.service audiobookshelf.service home-assistant.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service
+sudo systemctl enable --now media.service audiobookshelf.service home-assistant.service music-assistant.service documents.service monitoring.service management.service analytics.service terminal.service homepage.service notifications.service teslamate.service n8n.service dns.service ai-memory.service resonarr.service proxy.service
 ```
 
 `n8n-sandbox.service` is optional: enable it only when n8n Assistant's sandbox is in use. It is ordered after `n8n.service`, because n8n owns `n8n-sandbox-network`.
@@ -398,6 +415,6 @@ stacks whose networks it imports as `external: true`.
 
 ## Secrets and git
 
-Do not commit real `.env` files or credentials. Never put tunnel tokens, API keys, or passwords in `compose.yml` comments. Runtime database and agent state under `media/data`, `documents/data`, `monitoring/data`, `management/data`, `terminal/data`, `analytics/data`, `notifications/data`, `teslamate/data`, `n8n/data`, `n8n-sandbox/data`, `dns/data`, `ai-memory/data`, `home-assistant/data`, and similar paths are intended to stay local.
+Do not commit real `.env` files or credentials. Never put tunnel tokens, API keys, or passwords in `compose.yml` comments. Runtime database and agent state under `media/data`, `documents/data`, `monitoring/data`, `management/data`, `terminal/data`, `analytics/data`, `notifications/data`, `teslamate/data`, `n8n/data`, `n8n-sandbox/data`, `dns/data`, `ai-memory/data`, `home-assistant/data`, `music-assistant/data`, and similar paths are intended to stay local.
 
 `.cursor/` is listed in `.gitignore` so editor-specific rules stay on your machine and are not shared via the repo; remove that line if you intentionally want to version Cursor project config.

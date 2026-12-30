@@ -1,6 +1,8 @@
 /media/data/*
 /audiobookshelf/data/*
 /home-assistant/data/*
+/music-assistant/data/*
+/music-assistant/data.old/
 /monitoring/data/*
 /documents/data/*
 /homepage/data/homepage/config/logs/*

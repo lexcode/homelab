@@ -1,0 +1,27 @@
+# Music Assistant — plays the music library on speakers and TVs.
+# Traefik routes https://music-assistant.lexcode.dev to the UI (LAN only).
+# Upstream: https://www.music-assistant.io/installation/
+#
+# Host networking is required for player discovery and streaming. See README.md.
+
+services:
+  music-assistant:
+    image: ghcr.io/music-assistant/server:${MUSIC_ASSISTANT_IMAGE_TAG:-latest}
+    container_name: music-assistant
+    restart: unless-stopped
+    # Lets the SQLite databases shut down cleanly.
+    stop_grace_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: ${TZ:-Europe/Dublin}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    network_mode: host
+    volumes:
+      - ./data:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.music-assistant.rule=Host(`music-assistant.lexcode.dev`)
+      - traefik.http.routers.music-assistant.entrypoints=websecure
+      - traefik.http.routers.music-assistant.tls.certresolver=letsencrypt
+      - traefik.http.services.music-assistant.loadbalancer.server.port=8095
